@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 // Valid Indian mobile numbers: exactly 10 digits, starting with 6-9
 const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export default function ContactPage() {
+  const router = useRouter();
+
   const [showPopup, setShowPopup] = useState(true);
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   /* PREVENT BODY SCROLL */
 
@@ -37,9 +41,29 @@ export default function ContactPage() {
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
     if (!INDIAN_PHONE_REGEX.test(phone)) {
-      e.preventDefault();
       setPhoneError("Enter a valid 10-digit Indian mobile number");
+      return;
+    }
+
+    // TODO: send the form data to your backend / email service here
+    // e.g. await fetch("/api/contact", { method: "POST", body: ... })
+
+    setSubmitted(true);
+  }
+
+  // "Back" should behave the way the person expects: if there is
+  // somewhere to go back to in browser history, go there; otherwise
+  // fall back to the home page instead of leaving them stuck.
+  function handleClose() {
+    setShowPopup(false);
+
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/");
     }
   }
 
@@ -50,46 +74,79 @@ export default function ContactPage() {
       {showPopup && (
         <div className="popup-overlay">
           <div className="popup-box">
-            <button className="close-btn" onClick={() => setShowPopup(false)}>
+            <button className="close-btn" onClick={handleClose} aria-label="Close">
               ✕
             </button>
 
-            <p className="popup-tag">CONTACT HARDVANTA</p>
+            {submitted ? (
+              <div className="thank-you">
+                <div className="thank-you-icon">
+                  <svg viewBox="0 0 24 24" width="40" height="40" fill="none">
+                    <circle cx="12" cy="12" r="12" fill="#e8efff" />
+                    <path
+                      d="M7 12.5l3 3 7-7"
+                      stroke="#2952e3"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
 
-            <h2>Let&apos;s Build Intelligent Solutions Together</h2>
+                <p className="popup-tag">MESSAGE SENT</p>
 
-            <p className="popup-description">
-              Connect with Hardvanta Technologies LLP for Embedded Systems, IoT
-              Development, AI Solutions, Industrial Automation, and Engineering
-              Research.
-            </p>
+                <h2>Thank You for Reaching Out!</h2>
 
-            <form className="contact-form" onSubmit={handleSubmit}>
-              <input type="text" placeholder="Your Name" />
+                <p className="popup-description">
+                  Your message has been received. A member of the Hardvanta
+                  Technologies team will get back to you shortly.
+                </p>
 
-              <input type="email" placeholder="Your Email" />
-
-              <div className="phone-field">
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={phone}
-                  onChange={handlePhoneChange}
-                  placeholder="10-digit mobile number"
-                  className={phoneError ? "input-error" : ""}
-                />
-                {phoneError && <span className="field-error">{phoneError}</span>}
+                <button className="submit-btn" onClick={handleClose}>
+                  Back to Home
+                </button>
               </div>
+            ) : (
+              <>
+                <p className="popup-tag">CONTACT HARDVANTA</p>
 
-              <input type="text" placeholder="Subject" />
+                <h2>Let&apos;s Build Intelligent Solutions Together</h2>
 
-              <textarea placeholder="Tell us about your project..." rows={5} />
+                <p className="popup-description">
+                  Connect with Hardvanta Technologies LLP for Embedded Systems, IoT
+                  Development, AI Solutions, Industrial Automation, and Engineering
+                  Research.
+                </p>
 
-              <button type="submit" className="submit-btn">
-                Send Message
-              </button>
-            </form>
+                <form className="contact-form" onSubmit={handleSubmit}>
+                  <input type="text" placeholder="Your Name" required />
+
+                  <input type="email" placeholder="Your Email" required />
+
+                  <div className="phone-field">
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={phone}
+                      onChange={handlePhoneChange}
+                      placeholder="10-digit mobile number"
+                      className={phoneError ? "input-error" : ""}
+                      required
+                    />
+                    {phoneError && <span className="field-error">{phoneError}</span>}
+                  </div>
+
+                  <input type="text" placeholder="Subject" required />
+
+                  <textarea placeholder="Tell us about your project..." rows={5} required />
+
+                  <button type="submit" className="submit-btn">
+                    Send Message
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -247,6 +304,34 @@ export default function ContactPage() {
 
         .submit-btn:active {
           transform: scale(0.98);
+        }
+
+        /* THANK YOU SCREEN */
+        .thank-you {
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+
+        .thank-you-icon {
+          margin-bottom: 18px;
+        }
+
+        .thank-you .popup-tag {
+          margin: 0 0 16px;
+        }
+
+        .thank-you h2 {
+          text-align: center;
+        }
+
+        .thank-you .popup-description {
+          text-align: center;
+        }
+
+        .thank-you .submit-btn {
+          max-width: 280px;
         }
 
         /* TABLET */
