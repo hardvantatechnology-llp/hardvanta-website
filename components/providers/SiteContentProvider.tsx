@@ -4,6 +4,9 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import {
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -30,6 +33,10 @@ interface SiteContentContextValue {
   signingIn: boolean;
   authError: string | null;
   signInAdmin: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  sendResetPasswordEmail: (email: string) => Promise<boolean>;
+  resendVerificationEmail: () => Promise<boolean>;
+  refreshAdminSession: () => Promise<void>;
   signOutAdmin: () => Promise<void>;
   saveSiteContent: (next: SiteContent) => Promise<void>;
   resetSiteContent: () => Promise<void>;
@@ -214,6 +221,157 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     };
   }, []);
 
+  const evaluateUserAdmin = useCallback(async (nextUser: User | null): Promise<boolean> => {
+    if (!nextUser || !nextUser.emailVerified) {
+      return false;
+    }
+
+    if (nextUser.email?.toLowerCase() === OWNER_EMAIL) {
+      return true;
+    }
+
+    try {
+      const adminSnap = await Promise.race([
+        getDoc(doc(db, "admins", nextUser.uid)),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 3500)),
+      ]);
+      return Boolean(adminSnap && adminSnap.exists());
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const signInWithEmail = useCallback(
+    async (emailInput: string, passwordInput: string) => {
+      const email = emailInput.trim();
+      const password = passwordInput;
+      if (!email || !password) {
+        setAuthError("Please enter both your admin email and password.");
+        return;
+      }
+
+      setSigningIn(true);
+      setAuthError(null);
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        const code =
+          typeof error === "object" && error !== null && "code" in error
+            ? String((error as { code?: unknown }).code)
+            : "";
+
+        if (code === "auth/operation-not-allowed") {
+          setAuthError(
+            "Email/Password sign-in is not enabled in Firebase Authentication yet. Enable it in Firebase Console (project gen-lang-client-0592806076) -> Authentication -> Sign-in method -> Email/Password."
+          );
+        } else if (
+          code === "auth/invalid-credential" ||
+          code === "auth/wrong-password" ||
+          code === "auth/user-not-found" ||
+          code === "auth/invalid-email"
+        ) {
+          setAuthError(
+            "Invalid email or password. Ensure your admin user has a password in Firebase Console -> Authentication -> Users, or click 'Forgot / Set Password' below."
+          );
+        } else if (code === "auth/too-many-requests") {
+          setAuthError(
+            "Too many failed attempts. Please wait a few minutes or reset your password."
+          );
+        } else if (code === "auth/user-disabled") {
+          setAuthError("This administrator account has been disabled.");
+        } else if (code === "auth/network-request-failed") {
+          setAuthError("Network error contacting Firebase Authentication. Please try again.");
+        } else {
+          setAuthError(
+            error instanceof Error ? error.message : "Failed to sign in with email and password."
+          );
+        }
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    []
+  );
+
+  const sendResetPasswordEmail = useCallback(async (emailInput: string) => {
+    const email = emailInput.trim();
+    if (!email || !email.includes("@")) {
+      setAuthError("Enter a valid admin email address first.");
+      return false;
+    }
+
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return true;
+    } catch (error) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : "";
+
+      if (code === "auth/operation-not-allowed") {
+        setAuthError(
+          "Email/Password sign-in is not enabled in Firebase Authentication yet. Enable it in Firebase Console -> Authentication -> Sign-in method."
+        );
+      } else if (code === "auth/invalid-email") {
+        setAuthError("Please enter a valid email address.");
+      } else if (code === "auth/too-many-requests") {
+        setAuthError("Too many reset requests. Please wait a few minutes and try again.");
+      } else {
+        setAuthError(
+          error instanceof Error ? error.message : "Unable to send password reset email."
+        );
+      }
+      return false;
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) {
+      setAuthError("Sign in first to verify your email address.");
+      return false;
+    }
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await sendEmailVerification(current);
+      return true;
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : "Failed to send verification email."
+      );
+      return false;
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
+  const refreshAdminSession = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await current.reload();
+      await current.getIdToken(true);
+      const updated = auth.currentUser;
+      setUser(updated);
+      const allowed = await evaluateUserAdmin(updated);
+      setIsAdmin(allowed);
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : "Unable to refresh administrator session."
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  }, [evaluateUserAdmin]);
+
   const signInAdmin = useCallback(async () => {
     setSigningIn(true);
     setAuthError(null);
@@ -276,6 +434,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
       research: next.research,
       partners: next.partners,
       team: next.team,
+      testimonials: next.testimonials,
       industries: next.industries,
       blog: next.blog,
       cta: next.cta,
@@ -314,6 +473,10 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
           signingIn,
           authError,
           signInAdmin,
+          signInWithEmail,
+          sendResetPasswordEmail,
+          resendVerificationEmail,
+          refreshAdminSession,
           signOutAdmin,
           saveSiteContent,
           resetSiteContent,
@@ -338,6 +501,10 @@ export function useSiteContent(): SiteContentContextValue {
       signingIn: false,
       authError: null,
       signInAdmin: async () => {},
+      signInWithEmail: async () => {},
+      sendResetPasswordEmail: async () => false,
+      resendVerificationEmail: async () => false,
+      refreshAdminSession: async () => {},
       signOutAdmin: async () => {},
       saveSiteContent: async () => {},
       resetSiteContent: async () => {},

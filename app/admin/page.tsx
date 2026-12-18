@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -24,6 +24,14 @@ import {
   AlertCircle,
   Megaphone,
   Building2,
+  Eye,
+  EyeOff,
+  Mail,
+  KeyRound,
+  RefreshCw,
+  MessageSquareQuote,
+  Search,
+  Image as ImageIcon,
 } from "lucide-react";
 import {
   collection,
@@ -49,6 +57,7 @@ type TabId =
   | "services"
   | "research"
   | "partners"
+  | "testimonials"
   | "team"
   | "industries_blog"
   | "cta"
@@ -81,20 +90,40 @@ const IMAGE_PRESETS = [
   { label: "Robotic Automation Lab", url: "/images/service-firmware-automation.jpg" },
 ];
 
-const NAV_TABS: { id: TabId; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
-  { id: "brand", label: "Brand & Navbar", icon: Building2 },
-  { id: "hero", label: "Hero & Image", icon: Sparkles },
-  { id: "about", label: "About Section", icon: LayoutDashboard },
-  { id: "services", label: "Services", icon: Wrench },
-  { id: "research", label: "Research", icon: FlaskConical },
-  { id: "partners", label: "Our Partners", icon: Handshake },
-  { id: "team", label: "Team", icon: Users },
-  { id: "industries_blog", label: "Industries & Blog", icon: FileText },
-  { id: "cta", label: "CTA Banner", icon: Megaphone },
-  { id: "legal", label: "Legal & Policies", icon: Scale },
-  { id: "enquiries", label: "Enquiries Inbox", icon: Inbox },
-  { id: "admins", label: "Admin Access", icon: ShieldAlert },
+const NAV_GROUPS: {
+  heading: string;
+  items: {
+    id: TabId;
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+  }[];
+}[] = [
+  {
+    heading: "Website Content",
+    items: [
+      { id: "brand", label: "Brand & Navbar", icon: Building2 },
+      { id: "hero", label: "Hero & Image", icon: Sparkles },
+      { id: "about", label: "About Section", icon: LayoutDashboard },
+      { id: "services", label: "Services", icon: Wrench },
+      { id: "research", label: "Research", icon: FlaskConical },
+      { id: "partners", label: "Our Partners", icon: Handshake },
+      { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
+      { id: "team", label: "Team", icon: Users },
+      { id: "industries_blog", label: "Industries & Blog", icon: FileText },
+      { id: "cta", label: "CTA Banner", icon: Megaphone },
+    ],
+  },
+  {
+    heading: "Operations & Governance",
+    items: [
+      { id: "enquiries", label: "Enquiries Inbox", icon: Inbox },
+      { id: "legal", label: "Legal & Policies", icon: Scale },
+      { id: "admins", label: "Admin Access", icon: ShieldAlert },
+    ],
+  },
 ];
+
+const ALL_TABS = NAV_GROUPS.flatMap((group) => group.items);
 
 function InputField({
   label,
@@ -111,7 +140,7 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+      <span className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
         {label}
       </span>
       <input
@@ -119,7 +148,7 @@ function InputField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+        className="w-full min-h-[42px] px-3.5 py-2 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-colors"
       />
     </label>
   );
@@ -130,25 +159,41 @@ function TextAreaField({
   value,
   onChange,
   rows = 3,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   rows?: number;
+  placeholder?: string;
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+      <span className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
         {label}
       </span>
       <textarea
         rows={rows}
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+        className="w-full px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-colors"
       />
     </label>
   );
+}
+
+function formatEnquiryDate(createdAt?: { toDate?: () => Date }): string {
+  if (!createdAt || typeof createdAt.toDate !== "function") return "Recent";
+  try {
+    return createdAt.toDate().toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "Recent";
+  }
 }
 
 export default function AdminPage() {
@@ -160,23 +205,37 @@ export default function AdminPage() {
     signingIn,
     authError,
     signInAdmin,
+    signInWithEmail,
+    sendResetPasswordEmail,
+    resendVerificationEmail,
+    refreshAdminSession,
     signOutAdmin,
     saveSiteContent,
     resetSiteContent,
   } = useSiteContent();
+
+  const [loginEmail, setLoginEmail] = useState("hardvantatechnology@gmail.com");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<TabId>("brand");
   const [editedDraft, setEditedDraft] = useState<SiteContent | null>(null);
   const draft = editedDraft ?? content;
   const setDraft = setEditedDraft;
   const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
+  const [statusMsg, setStatusMsg] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Enquiries state
   const [enquiries, setEnquiries] = useState<ContactEnquiry[]>([]);
   const [loadingEnquiries, setLoadingEnquiries] = useState(false);
+  const [enquiryFilter, setEnquiryFilter] = useState<"all" | "new" | "reviewed" | "archived">(
+    "all"
+  );
+  const [enquirySearch, setEnquirySearch] = useState("");
   const [testingEmail, setTestingEmail] = useState(false);
   const [emailStatusNote, setEmailStatusNote] = useState<string | null>(null);
 
@@ -184,6 +243,8 @@ export default function AdminPage() {
   const [admins, setAdmins] = useState<AdminRecord[]>([]);
   const [newAdminUid, setNewAdminUid] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
+
+  const [heroImageBroken, setHeroImageBroken] = useState(false);
 
   const loadEnquiries = useCallback(async () => {
     if (!authReady || !isAdmin) return;
@@ -241,9 +302,47 @@ export default function AdminPage() {
           `Test email delivered to hardvantatechnology@gmail.com via ${data.provider || "mail relay"}.`
         );
       } else {
-        setEmailStatusNote(
-          data.error || "Email delivery failed. Check SMTP_USER / SMTP_PASS or Resend settings."
+        const fsRes = await fetch(
+          "https://formsubmit.co/ajax/hardvantatechnology@gmail.com",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              name: "Hardvanta Admin Test",
+              email: "hardvantatechnology@gmail.com",
+              phone: "+91 9170546395",
+              subject: "Test Email Delivery Check",
+              message:
+                "Verification message sent from Hardvanta Admin Panel to confirm contact form email delivery.",
+              _subject: "[Hardvanta Contact] Test Email Delivery Check",
+              _template: "table",
+              _captcha: "false",
+            }),
+          }
         );
+        const fsData = (await fsRes.json().catch(() => ({}))) as {
+          success?: string | boolean;
+          message?: string;
+        };
+        const msgLower = String(fsData.message || "").toLowerCase();
+        if (msgLower.includes("activation")) {
+          setEmailStatusNote(
+            "One-time activation link sent to hardvantatechnology@gmail.com! Check Gmail (including Spam/Promotions) and click Activate Form."
+          );
+        } else if (fsRes.ok && (fsData.success === "true" || fsData.success === true)) {
+          setEmailStatusNote(
+            "Test email delivered to hardvantatechnology@gmail.com via FormSubmit relay."
+          );
+        } else {
+          setEmailStatusNote(
+            fsData.message ||
+              data.error ||
+              "Add SMTP_USER and SMTP_PASS (Google App Password) in your hosting environment variables for instant Gmail delivery."
+          );
+        }
       }
     } catch {
       setEmailStatusNote("Network error testing email delivery.");
@@ -275,6 +374,7 @@ export default function AdminPage() {
 
     if (activeTab === "enquiries") {
       const fetchEnquiries = async () => {
+        setLoadingEnquiries(true);
         try {
           const q = query(
             collection(db, "contact_submissions"),
@@ -292,6 +392,10 @@ export default function AdminPage() {
           }
         } catch (error) {
           handleFirestoreError(error, OperationType.LIST, "contact_submissions");
+        } finally {
+          if (active) {
+            setLoadingEnquiries(false);
+          }
         }
       };
       void fetchEnquiries();
@@ -323,6 +427,33 @@ export default function AdminPage() {
     };
   }, [activeTab, authReady, isAdmin]);
 
+  const filteredEnquiries = useMemo(() => {
+    const q = enquirySearch.trim().toLowerCase();
+    return enquiries.filter((item) => {
+      if (enquiryFilter !== "all" && item.status !== enquiryFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.subject.toLowerCase().includes(q) ||
+        item.phone.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q)
+      );
+    });
+  }, [enquiries, enquiryFilter, enquirySearch]);
+
+  const enquiryCounts = useMemo(
+    () => ({
+      all: enquiries.length,
+      new: enquiries.filter((e) => e.status === "new").length,
+      reviewed: enquiries.filter((e) => e.status === "reviewed").length,
+      archived: enquiries.filter((e) => e.status === "archived").length,
+    }),
+    [enquiries]
+  );
+
   async function handlePublish() {
     setSaving(true);
     setStatusMsg(null);
@@ -336,10 +467,7 @@ export default function AdminPage() {
     } catch (error) {
       setStatusMsg({
         type: "error",
-        text:
-          error instanceof Error
-            ? error.message
-            : "Failed to publish changes.",
+        text: error instanceof Error ? error.message : "Failed to publish changes.",
       });
     } finally {
       setSaving(false);
@@ -359,10 +487,7 @@ export default function AdminPage() {
     } catch (error) {
       setStatusMsg({
         type: "error",
-        text:
-          error instanceof Error
-            ? error.message
-            : "Failed to reset content.",
+        text: error instanceof Error ? error.message : "Failed to reset content.",
       });
     } finally {
       setSaving(false);
@@ -429,10 +554,36 @@ export default function AdminPage() {
     }
   }
 
+  async function handleEmailSignInSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setAuthNotice(null);
+    await signInWithEmail(loginEmail, loginPassword);
+  }
+
+  async function handlePasswordReset() {
+    setAuthNotice(null);
+    const ok = await sendResetPasswordEmail(loginEmail);
+    if (ok) {
+      setAuthNotice(
+        `If an account exists for ${loginEmail.trim()}, a password setup/reset link has been sent. Check your inbox (and Spam/Promotions).`
+      );
+    }
+  }
+
+  async function handleResendVerification() {
+    setAuthNotice(null);
+    const ok = await resendVerificationEmail();
+    if (ok) {
+      setAuthNotice(
+        "Verification email sent! Open the link in your inbox, then click 'I've Verified — Refresh'."
+      );
+    }
+  }
+
   if (!authReady) {
     return (
       <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-6 text-center shadow-xs">
+        <div className="bg-white border border-slate-200 rounded-xl px-8 py-6 text-center">
           <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm font-semibold text-slate-700">
             Checking administrator session...
@@ -444,53 +595,228 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
-          <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-blue-600 mb-3">
-            Hardvanta Website CMS
-          </p>
-          <h1 className="text-2xl font-black text-slate-900 mb-3">
-            Admin Panel Sign-In
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-10">
+        <div className="max-w-4xl w-full bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          {/* Left Executive Context Panel */}
+          <div className="lg:col-span-5 bg-slate-900 text-white p-7 sm:p-9 flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] uppercase text-blue-400 mb-3">
+                Hardvanta Technologies LLP
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight mb-4 text-balance">
+                Website Content &amp; Operations Console
+              </h1>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Manage homepage copy, engineering services, strategic partners,
+                client testimonials, legal policies, and incoming client enquiries
+                in one workspace.
+              </p>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-slate-800 space-y-2 text-xs text-slate-400">
+              <p className="font-semibold text-slate-200">
+                Protected Administrative Access
+              </p>
+              <p>
+                Authorized sessions enforce verified administrator identity and
+                audit attribution on every published change.
+              </p>
+            </div>
+          </div>
+
+          {/* Right Form Panel */}
+          <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-center">
+            <div className="mb-6">
+              <h2 className="text-xl font-black text-slate-900 mb-1">
+                Administrator Sign-In
+              </h2>
+              <p className="text-sm text-slate-500">
+                Enter your administrator credentials to unlock the CMS workspace.
+              </p>
+            </div>
+
+            {authError && (
+              <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-left text-xs text-red-700 leading-relaxed flex items-start gap-2">
+                <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-600" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            {authNotice && (
+              <div className="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-left text-xs text-emerald-800 leading-relaxed flex items-start gap-2">
+                <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-600" />
+                <span>{authNotice}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => void handleEmailSignInSubmit(e)}
+              className="space-y-4"
+            >
+              <label className="block text-left">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Admin Email
+                </span>
+                <div className="relative">
+                  <Mail
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="hardvantatechnology@gmail.com"
+                    required
+                    className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                  />
+                </div>
+              </label>
+
+              <label className="block text-left">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Password
+                  </span>
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={() => void handlePasswordReset()}
+                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    Forgot / Set Password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <KeyRound
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter admin password"
+                    required
+                    className="w-full min-h-[44px] pl-10 pr-11 py-2.5 text-base sm:text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </label>
+
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-blue-600 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogIn size={16} />
+                <span>{signingIn ? "Signing In..." : "Sign In"}</span>
+              </button>
+            </form>
+
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                or
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => {
+                setAuthNotice(null);
+                void signInAdmin();
+              }}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+              <Link
+                href="/"
+                className="font-semibold text-slate-500 hover:text-slate-900"
+              >
+                ← Back to Website
+              </Link>
+              <a
+                href="/admin"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline"
+              >
+                <span>Open in New Tab</span>
+                <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user.emailVerified) {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center">
+          <h1 className="text-xl font-black text-slate-900 mb-2">
+            Verify Your Email Address
           </h1>
-          <p className="text-sm text-slate-600 leading-relaxed mb-6">
-            Sign in with your authorized Hardvanta Google account to edit
-            website sections, hero imagery, partners, legal policies, and
-            enquiries without touching code.
+          <p className="text-sm text-slate-600 leading-relaxed mb-4">
+            Signed in as <strong>{user.email}</strong>. Security rules require a
+            verified email address before editing website content or viewing
+            enquiries.
           </p>
 
           {authError && (
-            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-left text-xs text-red-700 leading-relaxed flex items-start gap-2">
-              <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-600" />
-              <span>{authError}</span>
+            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-left text-xs text-red-700">
+              {authError}
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={signingIn}
-            onClick={() => void signInAdmin()}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-blue-600 disabled:opacity-60 transition-colors cursor-pointer"
-          >
-            <LogIn size={16} />
-            <span>{signingIn ? "Signing In..." : "Sign In with Google"}</span>
-          </button>
+          {authNotice && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-left text-xs text-emerald-800">
+              {authNotice}
+            </div>
+          )}
 
-          <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-            <Link
-              href="/"
-              className="font-semibold text-slate-500 hover:text-slate-900"
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void handleResendVerification()}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
             >
-              ← Back to Website
-            </Link>
-            <a
-              href="/admin"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline"
+              <Mail size={14} />
+              <span>{signingIn ? "Sending..." : "Send Verification Email"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void refreshAdminSession()}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
             >
-              <span>Open in New Tab</span>
-              <ExternalLink size={12} />
-            </a>
+              <RefreshCw size={14} />
+              <span>I&apos;ve Verified — Refresh Session</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOutAdmin()}
+              className="w-full min-h-[40px] px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 cursor-pointer"
+            >
+              Sign Out
+            </button>
           </div>
         </div>
       </main>
@@ -499,8 +825,8 @@ export default function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center">
           <h1 className="text-xl font-black text-slate-900 mb-2">
             Admin Access Required
           </h1>
@@ -528,62 +854,96 @@ export default function AdminPage() {
     );
   }
 
+  const activeTabInfo = ALL_TABS.find((t) => t.id === activeTab);
+  const hasUnsavedChanges = editedDraft !== null;
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* SIDEBAR */}
-      <aside className="w-full lg:w-[270px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 shrink-0 flex flex-col">
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-extrabold tracking-widest uppercase text-blue-600">
+      {/* SIDEBAR NAVIGATION */}
+      <aside className="w-full lg:w-[264px] bg-slate-900 text-slate-300 border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0 flex flex-col">
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-blue-400">
               Hardvanta CMS
             </p>
-            <h1 className="text-base font-black text-slate-900">
+            <h1 className="text-base font-black text-white truncate">
               Site Control Panel
             </h1>
           </div>
           <button
             type="button"
             onClick={() => void signOutAdmin()}
-            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:text-red-600 cursor-pointer"
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
           >
             <LogOut size={13} />
             <span>Sign Out</span>
           </button>
         </div>
 
-        <nav className="p-2.5 sm:p-3 flex lg:flex-col gap-1 overflow-x-auto">
-          {NAV_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                  active
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        <nav className="p-3 flex lg:flex-col gap-4 overflow-x-auto lg:overflow-y-auto">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.heading} className="flex lg:flex-col gap-1 shrink-0">
+              <p className="hidden lg:block px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {group.heading}
+              </p>
+              {group.items.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                let itemCount: number | null = null;
+                if (tab.id === "services") itemCount = draft.services.items.length;
+                if (tab.id === "research") itemCount = draft.research.items.length;
+                if (tab.id === "partners") itemCount = draft.partners.items.length;
+                if (tab.id === "testimonials") itemCount = draft.testimonials.items.length;
+                if (tab.id === "team") itemCount = draft.team.members.length;
+                if (tab.id === "enquiries" && enquiries.length > 0) {
+                  itemCount = enquiries.length;
+                }
+
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      active
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon size={15} className="shrink-0" />
+                      <span>{tab.label}</span>
+                    </span>
+                    {itemCount !== null && (
+                      <span
+                        className={`text-[11px] font-mono tabular-nums ${
+                          active ? "text-blue-100" : "text-slate-500"
+                        }`}
+                      >
+                        {itemCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="mt-auto p-4 border-t border-slate-200 hidden lg:block">
-          <p className="text-xs font-semibold text-slate-700 truncate">
+        <div className="mt-auto p-4 border-t border-slate-800 hidden lg:block">
+          <p className="text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-1">
+            Signed In As
+          </p>
+          <p className="text-xs font-semibold text-slate-200 truncate">
             {user.email}
           </p>
           <button
             type="button"
             onClick={() => void signOutAdmin()}
-            className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-red-600 cursor-pointer"
+            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer transition-colors"
           >
             <LogOut size={13} />
-            Sign Out
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
@@ -591,30 +951,51 @@ export default function AdminPage() {
       {/* MAIN WORKSPACE */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* TOP HEADER */}
-        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20">
-          <div className="text-xs font-medium text-slate-500">
-            <span>Admin Panel</span>
-            <span className="mx-2">/</span>
-            <span className="font-bold text-slate-900">
-              {NAV_TABS.find((t) => t.id === activeTab)?.label}
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 min-w-0">
+            <span className="whitespace-nowrap">Admin Panel</span>
+            <span aria-hidden="true">/</span>
+            <span className="font-bold text-slate-900 truncate">
+              {activeTabInfo?.label}
             </span>
+            {hasUnsavedChanges && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-amber-700 font-bold whitespace-nowrap">
+                  Unsaved edits
+                </span>
+              </>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
               <span>View Site</span>
               <ExternalLink size={13} />
             </Link>
 
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                onClick={() => setEditedDraft(null)}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                Discard
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void handleReset()}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={13} />
               <span>Reset Defaults</span>
@@ -624,7 +1005,7 @@ export default function AdminPage() {
               type="button"
               onClick={() => void handlePublish()}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 whitespace-nowrap cursor-pointer disabled:opacity-50 flex-1 sm:flex-initial justify-center"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 flex-1 sm:flex-initial"
             >
               <Save size={14} />
               <span>{saving ? "Publishing..." : "Publish Changes"}</span>
@@ -632,31 +1013,99 @@ export default function AdminPage() {
           </div>
         </header>
 
+        {/* WORKSPACE OVERVIEW STRIP */}
+        <div className="px-4 sm:px-6 lg:px-8 pt-5">
+          <div className="max-w-5xl w-full bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setActiveTab("services")}
+              className="p-4 text-left hover:bg-slate-50/80 transition-colors cursor-pointer border-r border-slate-200 lg:border-r-0"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Services
+              </p>
+              <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
+                {draft.services.items.length}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("partners")}
+              className="p-4 text-left hover:bg-slate-50/80 transition-colors cursor-pointer"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Partners
+              </p>
+              <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
+                {draft.partners.items.length}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("testimonials")}
+              className="p-4 text-left hover:bg-slate-50/80 transition-colors cursor-pointer border-r border-slate-200 lg:border-r-0"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Testimonials
+              </p>
+              <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
+                {draft.testimonials.items.length}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("enquiries")}
+              className="p-4 text-left hover:bg-slate-50/80 transition-colors cursor-pointer"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Team &amp; Inbox
+              </p>
+              <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
+                {draft.team.members.length}
+                <span className="text-xs font-semibold text-slate-500 ml-2">
+                  members
+                </span>
+              </p>
+            </button>
+          </div>
+        </div>
+
         {/* STATUS BANNER */}
         {statusMsg && (
-          <div
-            className={`mx-4 sm:mx-6 mt-4 sm:mt-5 px-4 py-3 rounded-xl border text-sm font-semibold flex items-center gap-2.5 ${
-              statusMsg.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-red-50 border-red-200 text-red-800"
-            }`}
-          >
-            {statusMsg.type === "success" ? (
-              <CheckCircle2 size={16} />
-            ) : (
-              <AlertCircle size={16} />
-            )}
-            <span>{statusMsg.text}</span>
+          <div className="px-4 sm:px-6 lg:px-8 pt-4">
+            <div
+              className={`max-w-5xl w-full px-4 py-3 rounded-xl border text-sm font-semibold flex items-center gap-2.5 ${
+                statusMsg.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-red-50 border-red-200 text-red-800"
+              }`}
+            >
+              {statusMsg.type === "success" ? (
+                <CheckCircle2 size={16} />
+              ) : (
+                <AlertCircle size={16} />
+              )}
+              <span>{statusMsg.text}</span>
+            </div>
           </div>
         )}
 
         {/* FORM CONTENT */}
-        <div className="p-4 sm:p-6 max-w-4xl w-full space-y-5 sm:space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl w-full space-y-6">
           {activeTab === "brand" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
-              <h2 className="text-lg font-extrabold text-slate-900">
-                Company Brand, Logo &amp; Contact Info
-              </h2>
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Company Brand, Logo &amp; Contact Info
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Updates navigation branding, footer contact blocks, and legal
+                  entity details site-wide.
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <InputField
                   label="Navbar Brand Title"
@@ -768,10 +1217,16 @@ export default function AdminPage() {
           )}
 
           {activeTab === "hero" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
-              <h2 className="text-lg font-extrabold text-slate-900">
-                Hero Section &amp; Image
-              </h2>
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Hero Section &amp; Featured Visual
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Controls the primary above-the-fold headline, CTA actions, and
+                  hero showcase visual.
+                </p>
+              </div>
               <InputField
                 label="Hero Kicker Tag"
                 value={draft.hero.tag}
@@ -860,30 +1315,53 @@ export default function AdminPage() {
                   }
                 />
               </div>
-              <div className="pt-2 border-t border-slate-100 space-y-3">
-                <InputField
-                  label="Hero Image Path / URL"
-                  value={draft.hero.imageUrl}
-                  onChange={(v) =>
-                    setDraft({ ...draft, hero: { ...draft.hero, imageUrl: v } })
-                  }
-                />
-                <div className="flex flex-wrap gap-2">
-                  {IMAGE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          hero: { ...draft.hero, imageUrl: preset.url },
-                        })
-                      }
-                      className="px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 cursor-pointer"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+              <div className="pt-4 border-t border-slate-100 space-y-4">
+                <div className="flex flex-col sm:flex-row gap-4 items-start">
+                  <div className="w-full sm:w-52 aspect-video rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                    {!heroImageBroken && draft.hero.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={draft.hero.imageUrl}
+                        alt={draft.hero.imageAlt || "Hero preview"}
+                        referrerPolicy="no-referrer"
+                        onError={() => setHeroImageBroken(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-slate-400 text-xs gap-1">
+                        <ImageIcon size={20} />
+                        <span>No preview</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 w-full space-y-3">
+                    <InputField
+                      label="Hero Image Path / URL"
+                      value={draft.hero.imageUrl}
+                      onChange={(v) => {
+                        setHeroImageBroken(false);
+                        setDraft({ ...draft, hero: { ...draft.hero, imageUrl: v } });
+                      }}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {IMAGE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.url}
+                          type="button"
+                          onClick={() => {
+                            setHeroImageBroken(false);
+                            setDraft({
+                              ...draft,
+                              hero: { ...draft.hero, imageUrl: preset.url },
+                            });
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 cursor-pointer whitespace-nowrap"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <InputField
                   label="Image Caption"
@@ -897,7 +1375,7 @@ export default function AdminPage() {
           )}
 
           {activeTab === "about" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
               <h2 className="text-lg font-extrabold text-slate-900">
                 About Section
               </h2>
@@ -960,48 +1438,50 @@ export default function AdminPage() {
                   }
                 />
               </div>
-              <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div className="space-y-3 pt-4 border-t border-slate-100">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Core Capability Cards
+                  Core Capability Items
                 </p>
-                {draft.about.features.map((feat, i) => (
-                  <div
-                    key={i}
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200"
-                  >
-                    <InputField
-                      label={`Card ${i + 1} Title`}
-                      value={feat.title}
-                      onChange={(v) => {
-                        const next = [...draft.about.features];
-                        next[i] = { ...next[i], title: v };
-                        setDraft({
-                          ...draft,
-                          about: { ...draft.about, features: next },
-                        });
-                      }}
-                    />
-                    <InputField
-                      label={`Card ${i + 1} Subtitle`}
-                      value={feat.subtitle}
-                      onChange={(v) => {
-                        const next = [...draft.about.features];
-                        next[i] = { ...next[i], subtitle: v };
-                        setDraft({
-                          ...draft,
-                          about: { ...draft.about, features: next },
-                        });
-                      }}
-                    />
-                  </div>
-                ))}
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                  {draft.about.features.map((feat, i) => (
+                    <div
+                      key={i}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-white"
+                    >
+                      <InputField
+                        label={`Capability ${i + 1} Title`}
+                        value={feat.title}
+                        onChange={(v) => {
+                          const next = [...draft.about.features];
+                          next[i] = { ...next[i], title: v };
+                          setDraft({
+                            ...draft,
+                            about: { ...draft.about, features: next },
+                          });
+                        }}
+                      />
+                      <InputField
+                        label={`Capability ${i + 1} Subtitle`}
+                        value={feat.subtitle}
+                        onChange={(v) => {
+                          const next = [...draft.about.features];
+                          next[i] = { ...next[i], subtitle: v };
+                          setDraft({
+                            ...draft,
+                            about: { ...draft.about, features: next },
+                          });
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
           )}
 
           {activeTab === "services" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Services ({draft.services.items.length})
                 </h2>
@@ -1023,7 +1503,7 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} /> Add Service
                 </button>
@@ -1050,14 +1530,11 @@ export default function AdminPage() {
                   }
                 />
               </div>
-              <div className="space-y-4">
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                 {draft.services.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
-                  >
+                  <div key={idx} className="p-4 sm:p-5 bg-white space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
                         Service #{idx + 1}
                       </span>
                       <button
@@ -1071,7 +1548,7 @@ export default function AdminPage() {
                             },
                           })
                         }
-                        className="text-xs font-bold text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 size={13} /> Remove
                       </button>
@@ -1122,8 +1599,8 @@ export default function AdminPage() {
           )}
 
           {activeTab === "research" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Research Areas ({draft.research.items.length})
                 </h2>
@@ -1145,7 +1622,7 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} /> Add Research Area
                 </button>
@@ -1172,14 +1649,11 @@ export default function AdminPage() {
                   }
                 />
               </div>
-              <div className="space-y-4">
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                 {draft.research.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
-                  >
+                  <div key={idx} className="p-4 sm:p-5 bg-white space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
                         Research #{idx + 1}
                       </span>
                       <button
@@ -1193,7 +1667,7 @@ export default function AdminPage() {
                             },
                           })
                         }
-                        className="text-xs font-bold text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 size={13} /> Remove
                       </button>
@@ -1244,8 +1718,8 @@ export default function AdminPage() {
           )}
 
           {activeTab === "partners" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Our Partners ({draft.partners.items.length})
                 </h2>
@@ -1269,7 +1743,7 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} /> Add Partner
                 </button>
@@ -1320,14 +1794,11 @@ export default function AdminPage() {
                 }
               />
 
-              <div className="space-y-4">
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                 {draft.partners.items.map((partner, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
-                  >
+                  <div key={idx} className="p-4 sm:p-5 bg-white space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
                         Partner #{idx + 1}
                       </span>
                       <button
@@ -1341,7 +1812,7 @@ export default function AdminPage() {
                             },
                           })
                         }
-                        className="text-xs font-bold text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 size={13} /> Remove
                       </button>
@@ -1415,9 +1886,222 @@ export default function AdminPage() {
             </section>
           )}
 
+          {activeTab === "testimonials" && (
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    Client Testimonials ({draft.testimonials.items.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Displayed on the homepage with client attribution and measured
+                    engineering outcomes.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      testimonials: {
+                        ...draft.testimonials,
+                        items: [
+                          ...draft.testimonials.items,
+                          {
+                            clientName: "Client Name",
+                            role: "Director of Engineering",
+                            company: "Partner Organization",
+                            sector: "Industrial IoT",
+                            location: "Noida, India",
+                            quote:
+                              "Share what engineering challenge Hardvanta solved and how the collaboration performed.",
+                            outcome: "Quantified project outcome or deployment speed",
+                          },
+                        ],
+                      },
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus size={14} /> Add Testimonial
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <InputField
+                  label="Section Kicker"
+                  value={draft.testimonials.badge}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      testimonials: { ...draft.testimonials, badge: v },
+                    })
+                  }
+                />
+                <InputField
+                  label="Heading Line 1"
+                  value={draft.testimonials.headingLine1}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      testimonials: { ...draft.testimonials, headingLine1: v },
+                    })
+                  }
+                />
+                <InputField
+                  label="Heading Highlight"
+                  value={draft.testimonials.headingHighlight}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      testimonials: {
+                        ...draft.testimonials,
+                        headingHighlight: v,
+                      },
+                    })
+                  }
+                />
+              </div>
+
+              <TextAreaField
+                label="Section Subtitle"
+                rows={2}
+                value={draft.testimonials.description}
+                onChange={(v) =>
+                  setDraft({
+                    ...draft,
+                    testimonials: { ...draft.testimonials, description: v },
+                  })
+                }
+              />
+
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                {draft.testimonials.items.map((item, idx) => (
+                  <div key={idx} className="p-4 sm:p-5 bg-white space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
+                        Testimonial #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            testimonials: {
+                              ...draft.testimonials,
+                              items: draft.testimonials.items.filter(
+                                (_, j) => j !== idx
+                              ),
+                            },
+                          })
+                        }
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={13} /> Remove
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <InputField
+                        label="Client Full Name"
+                        value={item.clientName}
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], clientName: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                      <InputField
+                        label="Role / Title"
+                        value={item.role}
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], role: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                      <InputField
+                        label="Company / Organization"
+                        value={item.company}
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], company: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <InputField
+                        label="Engineering Sector"
+                        value={item.sector}
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], sector: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                      <InputField
+                        label="Location"
+                        value={item.location}
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], location: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                      <InputField
+                        label="Measured Outcome"
+                        value={item.outcome}
+                        placeholder="e.g. 42% faster fault detection"
+                        onChange={(v) => {
+                          const next = [...draft.testimonials.items];
+                          next[idx] = { ...next[idx], outcome: v };
+                          setDraft({
+                            ...draft,
+                            testimonials: { ...draft.testimonials, items: next },
+                          });
+                        }}
+                      />
+                    </div>
+
+                    <TextAreaField
+                      label="Client Quote"
+                      rows={3}
+                      value={item.quote}
+                      onChange={(v) => {
+                        const next = [...draft.testimonials.items];
+                        next[idx] = { ...next[idx], quote: v };
+                        setDraft({
+                          ...draft,
+                          testimonials: { ...draft.testimonials, items: next },
+                        });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {activeTab === "team" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Team Members ({draft.team.members.length})
                 </h2>
@@ -1441,7 +2125,7 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} /> Add Member
                 </button>
@@ -1470,14 +2154,11 @@ export default function AdminPage() {
                   setDraft({ ...draft, team: { ...draft.team, description: v } })
                 }
               />
-              <div className="space-y-4">
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                 {draft.team.members.map((member, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
-                  >
+                  <div key={idx} className="p-4 sm:p-5 bg-white space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
                         Member #{idx + 1}
                       </span>
                       <button
@@ -1491,7 +2172,7 @@ export default function AdminPage() {
                             },
                           })
                         }
-                        className="text-xs font-bold text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 size={13} /> Remove
                       </button>
@@ -1567,7 +2248,7 @@ export default function AdminPage() {
 
           {activeTab === "industries_blog" && (
             <div className="space-y-6">
-              <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+              <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-4">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Industries Page Copy
                 </h2>
@@ -1616,7 +2297,7 @@ export default function AdminPage() {
                 />
               </section>
 
-              <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+              <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-4">
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Blog Featured Article &amp; Header
                 </h2>
@@ -1681,7 +2362,7 @@ export default function AdminPage() {
           )}
 
           {activeTab === "cta" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-4">
               <h2 className="text-lg font-extrabold text-slate-900">
                 Bottom Call-to-Action Banner
               </h2>
@@ -1772,7 +2453,7 @@ export default function AdminPage() {
           )}
 
           {activeTab === "legal" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-4">
               <h2 className="text-lg font-extrabold text-slate-900">
                 Legal Entity, DPDP Compliance &amp; Policy Notices
               </h2>
@@ -1897,15 +2578,15 @@ export default function AdminPage() {
           )}
 
           {activeTab === "enquiries" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-extrabold text-slate-900">
                     Contact Form Enquiries
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Enquiries are saved here and forwarded automatically to{" "}
-                    <strong>hardvantatechnology@gmail.com</strong>.
+                    Enquiries are stored in Firestore and forwarded automatically
+                    to <strong>hardvantatechnology@gmail.com</strong>.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1913,14 +2594,14 @@ export default function AdminPage() {
                     type="button"
                     disabled={testingEmail}
                     onClick={() => void handleTestEmail()}
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                   >
                     {testingEmail ? "Testing..." : "Send Test Email"}
                   </button>
                   <button
                     type="button"
                     onClick={() => void loadEnquiries()}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
                   >
                     Refresh
                   </button>
@@ -1928,38 +2609,101 @@ export default function AdminPage() {
               </div>
 
               {emailStatusNote && (
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900 leading-relaxed">
+                <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900 leading-relaxed">
                   {emailStatusNote}
                 </div>
               )}
 
-              {loadingEnquiries ? (
-                <p className="text-sm text-slate-500">Loading enquiries...</p>
-              ) : enquiries.length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-xl">
-                  No contact enquiries submitted yet.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {enquiries.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2"
+              {/* Search + Segmented Status Filter */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    type="search"
+                    value={enquirySearch}
+                    onChange={(e) => setEnquirySearch(e.target.value)}
+                    placeholder="Search by name, email, phone, or subject..."
+                    className="w-full min-h-[40px] pl-9 pr-3.5 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+                  {(["all", "new", "reviewed", "archived"] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setEnquiryFilter(status)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize whitespace-nowrap transition-colors cursor-pointer ${
+                        enquiryFilter === status
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
+                      {status}{" "}
+                      <span className="ml-1 text-[11px] font-mono tabular-nums text-slate-400">
+                        {enquiryCounts[status]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loadingEnquiries ? (
+                <div className="space-y-2.5">
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      key={row}
+                      className="h-24 rounded-xl border border-slate-200 bg-slate-50 animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : filteredEnquiries.length === 0 ? (
+                <div className="py-10 px-4 text-center border border-dashed border-slate-200 rounded-xl space-y-2">
+                  <p className="text-sm font-semibold text-slate-700">
+                    {enquiries.length === 0
+                      ? "No contact enquiries submitted yet."
+                      : "No enquiries match your current filter."}
+                  </p>
+                  {(enquiryFilter !== "all" || enquirySearch) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnquiryFilter("all");
+                        setEnquirySearch("");
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Clear Filters
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                  {filteredEnquiries.map((item) => (
+                    <div key={item.id} className="p-4 sm:p-5 bg-white space-y-2.5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
                           <p className="text-sm font-extrabold text-slate-900">
-                            {item.name} ·{" "}
-                            <span className="font-medium text-slate-600">
+                            {item.name}
+                            <span className="mx-1.5 text-slate-300" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-semibold text-slate-600">
                               {item.subject}
                             </span>
                           </p>
-                          <p className="text-xs text-slate-500">
-                            {item.email} · +91 {item.phone}
+                          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                            {item.email} · +91 {item.phone} ·{" "}
+                            {formatEnquiryDate(item.createdAt)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+
+                        <div className="flex items-center gap-2 shrink-0">
                           <select
+                            aria-label={`Status for ${item.name}`}
                             value={item.status}
                             onChange={(e) =>
                               void updateEnquiryStatus(
@@ -1967,7 +2711,7 @@ export default function AdminPage() {
                                 e.target.value as ContactEnquiry["status"]
                               )
                             }
-                            className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700"
+                            className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer"
                           >
                             <option value="new">New</option>
                             <option value="reviewed">Reviewed</option>
@@ -1983,7 +2727,7 @@ export default function AdminPage() {
                           </button>
                         </div>
                       </div>
-                      <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                      <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                         {item.message}
                       </p>
                     </div>
@@ -1994,7 +2738,7 @@ export default function AdminPage() {
           )}
 
           {activeTab === "admins" && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-900">
                   Authorized Website Administrators
@@ -2019,7 +2763,7 @@ export default function AdminPage() {
                   placeholder="e.g. abc123XYZ..."
                 />
                 <InputField
-                  label="Verified Google Email"
+                  label="Verified Admin Email"
                   type="email"
                   value={newAdminEmail}
                   onChange={setNewAdminEmail}
@@ -2027,33 +2771,35 @@ export default function AdminPage() {
                 />
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer"
+                  className="w-full min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
                 >
                   Grant Admin Access
                 </button>
               </form>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                 {admins.length === 0 ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="p-4 text-xs text-slate-500">
                     No secondary administrators added.
                   </p>
                 ) : (
                   admins.map((a) => (
                     <div
                       key={a.uid}
-                      className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200"
+                      className="flex items-center justify-between px-4 py-3.5 bg-white"
                     >
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">
                           {a.email}
                         </p>
-                        <p className="text-xs font-mono text-slate-500">{a.uid}</p>
+                        <p className="text-xs font-mono text-slate-500 truncate">
+                          {a.uid}
+                        </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleRemoveAdmin(a.uid)}
-                        className="text-xs font-bold text-red-600 hover:underline cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:underline cursor-pointer shrink-0 ml-4"
                       >
                         Revoke
                       </button>

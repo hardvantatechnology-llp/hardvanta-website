@@ -82,8 +82,9 @@ export default function ContactPage() {
     }
 
     setSubmitting(true);
+    setEmailNotice("");
     try {
-      const [firestoreRes, emailRes] = await Promise.allSettled([
+      const [firestoreRes, apiRes] = await Promise.allSettled([
         addDoc(collection(db, "contact_submissions"), {
           name: trimmedName,
           email: trimmedEmail,
@@ -107,30 +108,72 @@ export default function ContactPage() {
             website: honeypot,
           }),
         }).then(async (res) => {
+          const json = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            emailed?: boolean;
+            provider?: string;
+            needsActivation?: boolean;
+            error?: string;
+          };
           if (!res.ok) {
-            throw new Error(`Email route failed (${res.status})`);
+            throw new Error(json.error || `Email route failed (${res.status})`);
           }
-          return res.json() as Promise<{ ok?: boolean; emailed?: boolean }>;
+          return json;
         }),
       ]);
 
       const firestoreOk = firestoreRes.status === "fulfilled";
-      const emailPayload =
-        emailRes.status === "fulfilled" ? emailRes.value : null;
-      const emailOk = Boolean(emailPayload?.ok);
+      const apiPayload = apiRes.status === "fulfilled" ? apiRes.value : null;
+      let emailed = Boolean(apiPayload?.emailed);
+      let needsActivation = Boolean(apiPayload?.needsActivation);
 
-      if (firestoreOk || emailOk) {
-        if (
-          emailPayload &&
-          "needsActivation" in emailPayload &&
-          emailPayload.needsActivation
-        ) {
-          setEmailNotice(
-            "One-time setup: please open the activation link sent to hardvantatechnology@gmail.com (check Spam/Promotions once) so all future submissions arrive directly in your inbox."
+      // If server SMTP/Resend isn't configured or relay asked for browser origin, send directly from browser via FormSubmit AJAX
+      if (!emailed && !needsActivation) {
+        try {
+          const fsRes = await fetch(
+            "https://formsubmit.co/ajax/hardvantatechnology@gmail.com",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+              },
+              body: JSON.stringify({
+                name: trimmedName,
+                email: trimmedEmail,
+                phone: `+91 ${phone}`,
+                subject: trimmedSubject,
+                message: trimmedMessage,
+                _replyto: trimmedEmail,
+                _subject: `[Hardvanta Contact] ${trimmedSubject} — ${trimmedName}`,
+                _template: "table",
+                _captcha: "false",
+              }),
+            }
           );
-        } else if (!emailOk) {
+          const fsData = (await fsRes.json().catch(() => ({}))) as {
+            success?: string | boolean;
+            message?: string;
+          };
+          const msgLower = String(fsData.message || "").toLowerCase();
+          if (msgLower.includes("activation")) {
+            needsActivation = true;
+          } else if (fsRes.ok && (fsData.success === "true" || fsData.success === true)) {
+            emailed = true;
+          }
+        } catch {
+          // Non-fatal; firestore submission still preserved
+        }
+      }
+
+      if (firestoreOk || emailed || needsActivation) {
+        if (needsActivation) {
           setEmailNotice(
-            "Your enquiry is saved in our system. Email delivery encountered a temporary delay."
+            "One-time activation link sent to hardvantatechnology@gmail.com. Open Gmail (check Spam/Promotions once) and click Activate Form so every future submission arrives instantly."
+          );
+        } else if (!emailed) {
+          setEmailNotice(
+            "Your enquiry is saved in our Admin Enquiries Inbox. Direct email delivery requires configuring SMTP_USER / SMTP_PASS or clicking the FormSubmit activation link."
           );
         }
         setSubmitted(true);

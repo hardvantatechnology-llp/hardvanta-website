@@ -44,7 +44,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'brand', 'hero', 'about', 'services', 'research',
-          'partners', 'team', 'industries', 'blog', 'cta', 'legal',
+          'partners', 'team', 'testimonials', 'industries', 'blog', 'cta', 'legal',
           'updatedAt', 'updatedByUid'
         ]) &&
         data.brand is map &&
@@ -54,6 +54,7 @@ service cloud.firestore {
         data.research is map &&
         data.partners is map &&
         data.team is map &&
+        (!('testimonials' in data) || data.testimonials is map) &&
         (!('industries' in data) || data.industries is map) &&
         (!('blog' in data) || data.blog is map) &&
         data.cta is map &&
@@ -104,7 +105,7 @@ service cloud.firestore {
       allow update: if isValidId(sectionId) && isAdmin() && isValidSiteSection(incoming()) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'brand', 'hero', 'about', 'services', 'research',
-          'partners', 'team', 'industries', 'blog', 'cta', 'legal',
+          'partners', 'team', 'testimonials', 'industries', 'blog', 'cta', 'legal',
           'updatedAt', 'updatedByUid'
         ]);
       allow delete: if isValidId(sectionId) && isAdmin();

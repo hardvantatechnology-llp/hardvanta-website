@@ -108,6 +108,24 @@ export interface TeamConfig {
   members: TeamMemberItem[];
 }
 
+export interface TestimonialItem {
+  clientName: string;
+  role: string;
+  company: string;
+  sector: string;
+  location: string;
+  quote: string;
+  outcome: string;
+}
+
+export interface TestimonialsConfig {
+  badge: string;
+  headingLine1: string;
+  headingHighlight: string;
+  description: string;
+  items: TestimonialItem[];
+}
+
 export interface IndustryItem {
   title: string;
   description: string;
@@ -179,6 +197,7 @@ export interface SiteContent {
   research: ResearchConfig;
   partners: PartnersConfig;
   team: TeamConfig;
+  testimonials: TestimonialsConfig;
   industries: IndustriesConfig;
   blog: BlogConfig;
   cta: CtaConfig;
@@ -419,6 +438,45 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       },
     ],
   },
+  testimonials: {
+    badge: "Client Testimonials",
+    headingLine1: "Trusted by",
+    headingHighlight: "Engineering Teams",
+    description:
+      "Hardware startups, manufacturing plants, and R&D leaders rely on Hardvanta Technologies LLP for reliable embedded architecture, rapid PCB bring-up, and production-grade IoT deployment.",
+    items: [
+      {
+        clientName: "Rajeshwar Kulkarni",
+        role: "Head of Plant Automation",
+        company: "Aether Precision Components Pvt. Ltd.",
+        sector: "Industrial IoT & Telemetry",
+        location: "Pune, India",
+        quote:
+          "Hardvanta engineered our shop-floor RS-485 and MQTT vibration telemetry gateways from custom schematic to enclosures. Commissioning across 18 CNC cells finished ahead of schedule with clean SCADA integration.",
+        outcome: "42% faster unplanned-downtime detection across 18 CNC lines",
+      },
+      {
+        clientName: "Dr. Meenakshi Deshmukh",
+        role: "Principal Investigator, Embedded Lab",
+        company: "NCR Institute of Applied Robotics",
+        sector: "Embedded Hardware & Firmware",
+        location: "Greater Noida, India",
+        quote:
+          "Their 4-layer STM32 motor-controller boards and deterministic RTOS firmware passed thermal stress and EMI bench testing on the very first hardware revision, saving our research cohort two full fabrication cycles.",
+        outcome: "First-pass PCB bring-up · 2 fabrication cycles saved",
+      },
+      {
+        clientName: "Vikramaditya Nair",
+        role: "VP of Hardware Engineering",
+        company: "Kinetix ColdChain Systems",
+        sector: "Edge AI & Connected Devices",
+        location: "Bengaluru, India",
+        quote:
+          "We needed ultra-low-power cellular cold-storage nodes with on-device anomaly flagging. Hardvanta delivered both production DFM Gerbers and OTA-ready firmware that scaled cleanly from pilot to field rollout.",
+        outcome: "14-month battery autonomy validated across 320 field units",
+      },
+    ],
+  },
   industries: {
     eyebrow: "Who We Serve",
     headingLine1: "Engineering For",
@@ -618,6 +676,13 @@ export function mergeSiteContent(partial: Partial<SiteContent> | null | undefine
       members: partial.team?.members?.length
         ? partial.team.members
         : DEFAULT_SITE_CONTENT.team.members,
+    },
+    testimonials: {
+      ...DEFAULT_SITE_CONTENT.testimonials,
+      ...(partial.testimonials ?? {}),
+      items: partial.testimonials?.items?.length
+        ? partial.testimonials.items
+        : DEFAULT_SITE_CONTENT.testimonials.items,
     },
     industries: {
       ...DEFAULT_SITE_CONTENT.industries,

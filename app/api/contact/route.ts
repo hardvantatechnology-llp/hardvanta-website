@@ -269,8 +269,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // 3. Zero-config fallback: FormSubmit relay directly to hardvantatechnology@gmail.com
-  // Note: On the very first submission, FormSubmit sends a 1-click activation email to hardvantatechnology@gmail.com.
+  // 3. Fallback: try FormSubmit relay with browser-like headers, or hand off to browser FormSubmit fallback
   try {
     const siteReferer =
       req.headers.get("origin") ||
@@ -286,6 +285,9 @@ export async function POST(req: NextRequest) {
           Accept: "application/json",
           Referer: siteReferer,
           Origin: siteReferer.replace(/\/$/, ""),
+          "User-Agent":
+            req.headers.get("user-agent") ||
+            "Mozilla/5.0 (compatible; HardvantaContact/1.0)",
         },
         body: JSON.stringify({
           name,
@@ -320,25 +322,18 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json(
-      {
-        ok: false,
-        emailed: false,
-        provider: "formsubmit",
-        error: data.message || "FormSubmit relay could not deliver message.",
-      },
-      { status: 502 }
-    );
-  } catch (error) {
-    console.error("FormSubmit fallback error:", error);
-    return NextResponse.json(
-      {
-        ok: false,
-        emailed: false,
-        provider: "formsubmit",
-        error: "Unable to connect to email relay.",
-      },
-      { status: 502 }
-    );
+    return NextResponse.json({
+      ok: true,
+      emailed: false,
+      provider: "client_formsubmit_fallback",
+      detail: data.message || "Use browser relay fallback.",
+    });
+  } catch {
+    return NextResponse.json({
+      ok: true,
+      emailed: false,
+      provider: "client_formsubmit_fallback",
+      detail: "Use browser relay fallback.",
+    });
   }
 }
