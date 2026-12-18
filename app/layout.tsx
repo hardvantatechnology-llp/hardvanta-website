@@ -1,7 +1,8 @@
 import OrganizationSchema from "@/components/seo/OrganizationSchema";
+import { SiteContentProvider } from "@/components/providers/SiteContentProvider";
 
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Orbitron, Syne } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 
 import "../styles/globals.css";
 
@@ -9,18 +10,14 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const orbitron = Orbitron({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
-});
-
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  display: "swap",
+  weight: ["400", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -69,9 +66,9 @@ export const metadata: Metadata = {
   },
 
   icons: {
-   icon: "/logo/hardvanta.png",
-   shortcut: "/logo/hardvanta.png",
-   apple: "/logo/hardvanta.png",
+    icon: "/logo/hardvanta.png",
+    shortcut: "/logo/hardvanta.png",
+    apple: "/logo/hardvanta.png",
   },
 
   openGraph: {
@@ -111,16 +108,18 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
- return (
-  <html
-    lang="en"
-    data-scroll-behavior="smooth"
-    className={`${jakarta.variable} ${orbitron.variable} ${syne.variable}`}
-  >
-    <head>
-      <OrganizationSchema />
-    </head>
-    <body>{children}</body>
-  </html>
+  return (
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${jakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <head>
+        <OrganizationSchema />
+      </head>
+      <body>
+        <SiteContentProvider>{children}</SiteContentProvider>
+      </body>
+    </html>
   );
 }

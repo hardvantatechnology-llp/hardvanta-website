@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "SiteSection": {
+      "title": "SiteSection",
+      "description": "Publicly readable CMS configuration document controlling website sections, branding, partners, team, services, research, and legal policies.",
+      "type": "object",
+      "properties": {
+        "brand": {
+          "type": "object",
+          "description": "Company branding, logo settings, navbar links, and footer/office contact metadata."
+        },
+        "hero": {
+          "type": "object",
+          "description": "Hero headline, tag, description, CTAs, and hero visual image."
+        },
+        "about": {
+          "type": "object",
+          "description": "About section copy, core pillars, and system metrics labels."
+        },
+        "services": {
+          "type": "object",
+          "description": "Services section header and service items."
+        },
+        "research": {
+          "type": "object",
+          "description": "Research section header and research area items."
+        },
+        "partners": {
+          "type": "object",
+          "description": "Our Partners section header and strategic partner entries."
+        },
+        "team": {
+          "type": "object",
+          "description": "Leadership team section header and member profiles."
+        },
+        "industries": {
+          "type": "object",
+          "description": "Industries page header and sector entries."
+        },
+        "blog": {
+          "type": "object",
+          "description": "Blog header, featured article, and post summaries."
+        },
+        "cta": {
+          "type": "object",
+          "description": "Bottom call-to-action banner copy and button links."
+        },
+        "legal": {
+          "type": "object",
+          "description": "Entity registration details, grievance officer metadata, and editable legal policy clauses."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest CMS update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated admin who last updated the configuration."
+        }
+      },
+      "required": [
+        "brand",
+        "hero",
+        "about",
+        "services",
+        "research",
+        "partners",
+        "team",
+        "cta",
+        "legal",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "ContactSubmission": {
+      "title": "ContactSubmission",
+      "description": "Inbound business or consultation enquiry submitted via the website contact form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full name of the enquirer."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Contact email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[6-9]\\d{9}$",
+          "description": "10-digit Indian mobile number."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Enquiry subject."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000,
+          "description": "Project or enquiry details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "archived"],
+          "description": "Admin workflow status."
+        },
+        "consentAccepted": {
+          "type": "boolean",
+          "description": "Confirmation that the sender accepted the Privacy Policy."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the enquiry was submitted."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "subject",
+        "message",
+        "status",
+        "consentAccepted",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized website administrator account record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified administrator email."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role identifier."
+        },
+        "addedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the admin who created this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role", "addedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/SiteSection" },
+      "description": "Publicly readable website CMS configuration documents editable exclusively by verified admins."
+    },
+    "/contact_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ContactSubmission" },
+      "description": "PII-protected visitor contact form enquiries; create-only for visitors, full access for verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of additional verified website administrators."
+    }
+  }
+}

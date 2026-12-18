@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   reactStrictMode: true,
 
   poweredByHeader: false,
@@ -78,14 +79,6 @@ const nextConfig: NextConfig = {
 
           {
             key:
-              "X-Frame-Options",
-
-            value:
-              "SAMEORIGIN",
-          },
-
-          {
-            key:
               "X-Content-Type-Options",
 
             value:
@@ -121,7 +114,7 @@ const nextConfig: NextConfig = {
               "Cross-Origin-Opener-Policy",
 
             value:
-              "same-origin",
+              "same-origin-allow-popups",
           },
 
           {
@@ -129,7 +122,7 @@ const nextConfig: NextConfig = {
               "Cross-Origin-Resource-Policy",
 
             value:
-              "same-origin",
+              "cross-origin",
           },
 
           {

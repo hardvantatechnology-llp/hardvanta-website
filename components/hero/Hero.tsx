@@ -1,85 +1,60 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useSiteContent } from "@/components/providers/SiteContentProvider";
 
 export default function Hero() {
+  const { content } = useSiteContent();
+  const { hero } = content;
+
   return (
     <section className="hero-section" id="home">
       <div className="hero-grid-bg" />
 
-      <div className="hero-glow hero-glow-one" />
-      <div className="hero-glow hero-glow-two" />
-
       <div className="hero-container">
-        {/* LEFT */}
-
+        {/* LEFT CONTENT */}
         <div className="hero-left">
-          <span className="hero-tag">INNOVATE ◆ ENGINEER ◆ EMPOWER</span>
+          <span className="hero-tag">{hero.tag}</span>
 
           <h1>
-            Engineering
-            <span> Intelligent Systems </span>
-            For The Next Industrial Revolution
+            {hero.headlinePrefix}
+            <span> {hero.headlineHighlight} </span>
+            {hero.headlineSuffix}
           </h1>
 
-          <p className="hero-description">
-            Building next-generation Embedded Systems, Artificial Intelligence,
-            Industrial IoT, PCB Engineering, Firmware Platforms, and Intelligent
-            Automation infrastructure for modern enterprises.
-          </p>
+          <p className="hero-description">{hero.description}</p>
 
           <div className="hero-buttons">
-            <Link href="/services" className="hero-primary-btn">
-              Explore Services
+            <Link href={hero.primaryCtaHref} className="hero-primary-btn">
+              {hero.primaryCtaLabel}
             </Link>
 
-            <Link href="/contact" className="hero-secondary-btn">
-              Schedule Consultation
+            <Link href={hero.secondaryCtaHref} className="hero-secondary-btn">
+              {hero.secondaryCtaLabel}
             </Link>
           </div>
         </div>
 
-        {/* RIGHT */}
-
-        <div className="hero-core">
-          <div className="hero-core-ring ring-1" />
-          <div className="hero-core-ring ring-2" />
-          <div className="hero-core-ring ring-3" />
-          <div className="hero-core-ring ring-4" />
-
-          <div className="hero-core-logo">
-            <Image
-             src="/logo/hardvanta.png"
-             alt="Hardvanta Technologies LLP"
-             fill
-             priority
-             quality={100}
-             sizes="(max-width: 768px) 200px, 320px"
-             className="hero-core-image"
-            />
-          </div>
-
-          <div className="orbit orbit-1">
-            <div className="service-node">AI</div>
-          </div>
-
-          <div className="orbit orbit-2">
-            <div className="service-node">Embedded</div>
-          </div>
-
-          <div className="orbit orbit-3">
-            <div className="service-node">IoT</div>
-          </div>
-
-          <div className="orbit orbit-4">
-            <div className="service-node">PCB</div>
-          </div>
-
-          <div className="orbit orbit-5">
-            <div className="service-node">Firmware</div>
-          </div>
-
-          <div className="orbit orbit-6">
-            <div className="service-node">Automation</div>
+        {/* RIGHT: OPTIMIZED STATIC HARDWARE VISUAL */}
+        <div className="hero-visual-frame">
+          <div className="hero-visual-card">
+            <div className="hero-visual-image-wrap">
+              <Image
+                src={hero.imageUrl || "/images/hero-embedded-lab.jpg"}
+                alt={hero.imageAlt}
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 560px"
+                className="hero-visual-img"
+              />
+              <div className="hero-visual-scrim" />
+            </div>
+            {hero.imageCaption && (
+              <div className="hero-visual-caption">
+                <span>{hero.imageCaption}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

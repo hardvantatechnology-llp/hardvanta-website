@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Primitives ───────────────────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hardvantatechnology@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ── Validation Helpers ───────────────────────────────────────────────────
+    function isValidSiteSection(data) {
+      return data.keys().hasAll([
+          'brand', 'hero', 'about', 'services', 'research',
+          'partners', 'team', 'cta', 'legal', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'brand', 'hero', 'about', 'services', 'research',
+          'partners', 'team', 'industries', 'blog', 'cta', 'legal',
+          'updatedAt', 'updatedByUid'
+        ]) &&
+        data.brand is map &&
+        data.hero is map &&
+        data.about is map &&
+        data.services is map &&
+        data.research is map &&
+        data.partners is map &&
+        data.team is map &&
+        (!('industries' in data) || data.industries is map) &&
+        (!('blog' in data) || data.blog is map) &&
+        data.cta is map &&
+        data.legal is map &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        data.updatedByUid is string &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidContactSubmission(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'phone', 'subject', 'message',
+          'status', 'consentAccepted', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'phone', 'subject', 'message',
+          'status', 'consentAccepted', 'createdAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.phone is string && data.phone.matches('^[6-9][0-9]{9}$') &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 200 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 3000 &&
+        data.status is string && data.status in ['new', 'reviewed', 'archived'] &&
+        data.consentAccepted is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'addedByUid', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'addedByUid', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.role is string && data.role == 'admin' &&
+        data.addedByUid is string && isValidId(data.addedByUid) &&
+        data.addedByUid == request.auth.uid &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // ── /site_sections/{sectionId} ───────────────────────────────────────────
+    match /site_sections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if isAdmin();
+      allow create: if isValidId(sectionId) && isAdmin() && isValidSiteSection(incoming());
+      allow update: if isValidId(sectionId) && isAdmin() && isValidSiteSection(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'hero', 'about', 'services', 'research',
+          'partners', 'team', 'industries', 'blog', 'cta', 'legal',
+          'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    // ── /contact_submissions/{submissionId} ──────────────────────────────────
+    match /contact_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidContactSubmission(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().consentAccepted == true &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(submissionId) && isAdmin() &&
+        isValidContactSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // ── /admins/{adminUid} ───────────────────────────────────────────────────
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+  }
+}

@@ -152,41 +152,61 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 24px;
 
-    padding: 12px 6%;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(18px);
+    padding: 10px 5%;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
 
-    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
 
-    transition: all 0.35s ease;
+    transition: background-color 0.2s ease;
 }
 
 .logo-wrapper {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     text-decoration: none;
+    flex-shrink: 0;
+}
+
+.logo-mark-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .logo-image {
-    border-radius: 14px;
-    object-fit: cover;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    transition: all 0.35s ease;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(2.15);
+    mix-blend-mode: multiply;
 }
 
-.logo-wrapper:hover .logo-image {
-    transform: scale(1.05);
+.logo-wrapper:hover .logo-mark-box {
+    transform: scale(1.04);
+    border-color: #93c5fd;
 }
 
 .logo-text {
     display: flex;
     flex-direction: column;
+    white-space: nowrap;
 }
 
 .logo-text h2 {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 900;
     color: #0f172a;
     letter-spacing: 0.08em;
@@ -195,10 +215,10 @@
 }
 
 .logo-text span {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 700;
     color: #64748b;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     margin-top: 4px;
 }
@@ -210,22 +230,24 @@
 .desktop-nav {
     display: flex;
     align-items: center;
-    gap: 38px;
+    gap: 28px;
 }
 
 .desktop-nav a,
 .dropdown-btn {
     position: relative;
 
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
     color: #475569;
 
     text-decoration: none;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    flex-shrink: 0;
 
-    transition: all 0.3s ease;
+    transition: color 0.2s ease;
 }
 
 .desktop-nav a:hover,
@@ -244,7 +266,7 @@
     height: 2px;
 
     background: #2563eb;
-    transition: width 0.3s ease;
+    transition: width 0.2s ease;
 }
 
 .desktop-nav>a:hover::after {
@@ -452,3 +474,9 @@
         padding: 10px 5%;
     }
 }
+
+.below-fold-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 700px;
+}
+

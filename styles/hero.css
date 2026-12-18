@@ -1,117 +1,60 @@
 /* ==========================================================================
-   ELITE HIGH-TECH METALLIC HUD HERO STYLES - Hardvanta Technologies LLP
+   OPTIMIZED HERO STYLES - Hardvanta Technologies LLP
    ========================================================================== */
 
 :root {
     --bg-dark: #07090e;
     --text-light: #f8fafc;
     --text-muted: #94a3b8;
-
-    /* Core Brand Colors Matched to the HV Logo */
     --logo-blue: #1c5293;
-    /* Premium Metallic Blue */
     --logo-blue-glow: #3b82f6;
-    /* Bright Tech Blue */
     --logo-silver: #cbd5e1;
-    /* Metallic Silver */
     --accent-cyan: #00f2fe;
-    /* High-Tech Cyan Flare */
-
-    /* Neon & Ambient Glow Variables */
-    --primary-glow: rgba(28, 82, 147, 0.35);
-    --secondary-glow: rgba(0, 242, 254, 0.2);
     --border-color: rgba(255, 255, 255, 0.08);
-    --glass-bg: rgba(10, 15, 26, 0.75);
+    --glass-bg: rgba(15, 23, 42, 0.8);
 }
 
-/* Base resets & styles for context compatibility */
 .hero-section {
     position: relative;
     width: 100%;
-    min-height: 100dvh;
-    background-color: var(--bg-dark);
+    min-height: min(92dvh, 860px);
+    background: radial-gradient(circle at 80% 30%, rgba(28, 82, 147, 0.22), transparent 55%),
+                radial-gradient(circle at 15% 80%, rgba(37, 99, 235, 0.14), transparent 50%),
+                var(--bg-dark);
     color: var(--text-light);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 80px 24px;
+    padding: 112px 24px 72px;
     box-sizing: border-box;
 }
-
-/* --- BACKGROUND GRID, LASER SCAN & GLOW EFFECTS --- */
 
 .hero-grid-bg {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(28, 82, 147, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(28, 82, 147, 0.06) 1px, transparent 1px);
-    background-size: 50px 50px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 60%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 60%, transparent 100%);
+        linear-gradient(to right, rgba(59, 130, 246, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(59, 130, 246, 0.05) 1px, transparent 1px);
+    background-size: 52px 52px;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 55%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 55%, transparent 100%);
     pointer-events: none;
     z-index: 1;
 }
 
-/* High-tech sweeping horizontal laser scanner */
-.hero-grid-bg::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--logo-blue-glow), transparent);
-    opacity: 0.8;
-    box-shadow: 0 0 20px var(--accent-cyan);
-    animation: laser-scanner 8s linear infinite;
-}
-
-.hero-glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(140px);
-    pointer-events: none;
-    z-index: 2;
-    opacity: 0.8;
-    mix-blend-mode: screen;
-}
-
-.hero-glow-one {
-    top: 10%;
-    left: 5%;
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
-    animation: float-slow 12s ease-in-out infinite alternate;
-}
-
-.hero-glow-two {
-    bottom: 5%;
-    right: 2%;
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, var(--secondary-glow) 0%, transparent 70%);
-    animation: pulse-glow 7s ease-in-out infinite alternate;
-}
-
-/* --- MAIN CONTAINER LAYOUT --- */
-
 .hero-container {
     position: relative;
     width: 100%;
-    max-width: 1440px;
+    max-width: 1280px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 80px;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 56px;
     align-items: center;
     z-index: 10;
 }
-
-/* --- LEFT SIDE: CONTENT --- */
 
 .hero-left {
     display: flex;
@@ -124,54 +67,48 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 18px;
-    background: rgba(0, 242, 254, 0.05);
-    border: 1px solid rgba(0, 242, 254, 0.3);
+    padding: 7px 16px;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 100px;
-    color: var(--accent-cyan);
+    color: #7dd3fc;
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 3px;
-    margin-bottom: 28px;
+    letter-spacing: 0.18em;
+    margin-bottom: 24px;
     text-transform: uppercase;
-    text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
-    box-shadow: 0 0 25px rgba(0, 242, 254, 0.15), inset 0 0 10px rgba(0, 242, 254, 0.1);
-    animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-left h1 {
-    font-size: clamp(2.8rem, 4.8vw, 4.5rem);
-    font-weight: 900;
+    font-size: clamp(2.4rem, 4.4vw, 3.85rem);
+    font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.03em;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
     color: var(--text-light);
-    animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    text-wrap: balance;
 }
 
 .hero-left h1 span {
     display: block;
-    background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--logo-blue-glow) 50%, #ffffff 100%);
+    background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 55%, #ffffff 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    filter: drop-shadow(0 0 30px rgba(0, 242, 254, 0.35));
 }
 
 .hero-description {
-    font-size: clamp(1.05rem, 1.25vw, 1.2rem);
+    font-size: clamp(1rem, 1.15vw, 1.125rem);
     line-height: 1.7;
     color: var(--text-muted);
-    max-width: 600px;
-    margin-bottom: 44px;
-    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: 560px;
+    margin-bottom: 36px;
 }
 
 .hero-buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
-    animation: fadeInUp 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 16px;
 }
 
 .hero-primary-btn,
@@ -179,443 +116,104 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 16px 34px;
-    font-size: 15px;
+    padding: 15px 30px;
+    font-size: 14px;
     font-weight: 700;
     border-radius: 12px;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, border-color 0.18s ease;
     text-decoration: none;
     cursor: pointer;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
 }
 
 .hero-primary-btn {
-    background: linear-gradient(135deg, var(--logo-blue), var(--logo-blue-glow));
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
     color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 30px rgba(28, 82, 147, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 28px rgba(37, 99, 235, 0.35);
 }
 
 .hero-primary-btn:hover {
-    transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 0 45px rgba(59, 130, 246, 0.65);
-    filter: brightness(1.15);
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
 }
 
 .hero-secondary-btn {
-    background: var(--glass-bg);
+    background: rgba(15, 23, 42, 0.85);
     color: var(--text-light);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .hero-secondary-btn:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--accent-cyan);
-    transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 0 30px rgba(0, 242, 254, 0.25);
-    text-shadow: 0 0 8px var(--accent-cyan);
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(56, 189, 248, 0.5);
+    transform: translateY(-2px);
 }
 
-/* --- RIGHT SIDE: CRAZY ELITE ORBITAL HUD SYSTEM --- */
+/* --- RIGHT SIDE: STATIC HIGH-CONTRAST HERO IMAGE --- */
 
-.hero-core {
-    position: relative;
-    width: 600px;
-    height: 600px;
-    margin: 0 auto;
+.hero-visual-frame {
+    width: 100%;
     display: flex;
-    align-items: center;
     justify-content: center;
-    animation: fadeIn 1.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Concentric Background Tech Telemetry Rings */
-.hero-core-ring {
-    position: absolute;
-    border: 1px dashed rgba(28, 82, 147, 0.2);
-    border-radius: 50%;
-    pointer-events: none;
-    transform-style: preserve-3d;
-}
-
-/* Animated active sonar sweeps emitting outward */
-.ring-1 {
-    width: 170px;
-    height: 170px;
-    border-style: solid;
-    border-color: rgba(28, 82, 147, 0.4);
-    animation: sonar-pulse 4s linear infinite;
-}
-
-.ring-2 {
-    width: 280px;
-    height: 280px;
-    animation: sonar-pulse 6s linear infinite 1.5s;
-}
-
-.ring-3 {
-    width: 390px;
-    height: 390px;
-    border-style: solid;
-    border-color: rgba(0, 242, 254, 0.15);
-    animation: sonar-pulse 8s linear infinite 3s;
-}
-
-.ring-4 {
-    width: 500px;
-    height: 500px;
-}
-
-/* Center Logo Chamber Core 
-  Features a flawless silver-hot metallic/light circular plate.
-  This allows the HV logo with a white background to blend in cleanly 
-  without ugly square boxes!
-*/
-.hero-core-logo {
-    position: relative;
-    width: 165px;
-    /* Bigger Core Presence */
-    height: 165px;
-    border-radius: 50%;
-
-    /* Silver Metallic Chamber that completely blends white backgrounds */
-    background: radial-gradient(circle, #ffffff 60%, var(--logo-silver) 100%);
-    border: 4px solid var(--logo-blue);
-    box-shadow:
-        0 0 50px rgba(59, 130, 246, 0.5),
-        inset 0 0 25px rgba(0, 0, 0, 0.15);
-
+.hero-visual-card {
+    width: 100%;
+    max-width: 560px;
+    border-radius: 20px;
     overflow: hidden;
-    z-index: 15;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #0d1320;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
-/* Tech Grid scanline inside logo */
-.hero-core-logo::before {
-    content: "";
+.hero-visual-image-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #0f172a;
+}
+
+.hero-visual-img {
+    object-fit: cover;
+    object-position: center;
+}
+
+.hero-visual-scrim {
     position: absolute;
     inset: 0;
-    background: repeating-linear-gradient(0deg,
-            rgba(28, 82, 147, 0.05) 0px,
-            rgba(28, 82, 147, 0.05) 1px,
-            transparent 1px,
-            transparent 3px);
-    z-index: 2;
+    background: linear-gradient(to top, rgba(7, 9, 14, 0.45) 0%, transparent 45%);
     pointer-events: none;
 }
 
-.hero-core-image{
-    object-fit: contain;
-    width: 82% !important;
-    /* Elegant interior padding */
-    height: 82% !important;
-    margin: auto;
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-
-    /* Elite Blending Trick: dissolves logo's white background into the silver gradient disc */
-    mix-blend-mode: multiply;
-    filter: contrast(1.15) brightness(1.05);
-}
-
-/* Crazy Hover State on Central Chamber */
-.hero-core-logo:hover {
-    transform: scale(1.1) rotate(4deg);
-    border-color: var(--accent-cyan);
-    box-shadow:
-        0 0 65px rgba(0, 242, 254, 0.7),
-        inset 0 0 30px rgba(28, 82, 147, 0.3);
-}
-
-.hero-core-logo:hover .hero-core-image {
-    transform: scale(1.12);
-}
-
-/* Orbit Path Tracks & Rotation Containers */
-.orbit {
-    position: absolute;
-    border: 1.5px solid rgba(255, 255, 255, 0.04);
-    border-radius: 50%;
+.hero-visual-caption {
+    padding: 14px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(11, 17, 30, 0.95);
     display: flex;
     align-items: center;
-    justify-content: center;
-    pointer-events: none;
+    justify-content: space-between;
 }
 
-/* Concentric orbit tracks with dynamic speeds matching brand colors */
-.orbit-1 {
-    width: 220px;
-    height: 220px;
-    border-color: rgba(0, 242, 254, 0.08);
-    animation: spin-clockwise 16s linear infinite;
-}
-
-.orbit-2 {
-    width: 295px;
-    height: 295px;
-    border-color: rgba(59, 130, 246, 0.08);
-    animation: spin-counter-clockwise 22s linear infinite;
-}
-
-.orbit-3 {
-    width: 370px;
-    height: 370px;
-    border-color: rgba(28, 82, 147, 0.1);
-    animation: spin-clockwise 28s linear infinite;
-}
-
-.orbit-4 {
-    width: 445px;
-    height: 445px;
-    border-color: rgba(0, 242, 254, 0.08);
-    animation: spin-counter-clockwise 34s linear infinite;
-}
-
-.orbit-5 {
-    width: 520px;
-    height: 520px;
-    border-color: rgba(59, 130, 246, 0.08);
-    animation: spin-clockwise 40s linear infinite;
-}
-
-.orbit-6 {
-    width: 595px;
-    height: 595px;
-    border-color: rgba(28, 82, 147, 0.1);
-    animation: spin-counter-clockwise 46s linear infinite;
-}
-
-/* Interactive Service Badge Nodes (Glassmorphism + Logo Blue Borders) */
-.service-node {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(10, 15, 26, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--text-light);
-    padding: 8px 18px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    white-space: nowrap;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    pointer-events: auto;
-    cursor: pointer;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* Customized Neon Accents for Orbit Nodes */
-.orbit-1 .service-node {
-    border-left: 3px solid var(--accent-cyan);
-    box-shadow: 0 0 15px rgba(0, 242, 254, 0.15);
-}
-
-.orbit-2 .service-node {
-    border-left: 3px solid var(--logo-blue-glow);
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
-}
-
-.orbit-3 .service-node {
-    border-left: 3px solid var(--logo-silver);
-    box-shadow: 0 0 15px rgba(203, 213, 225, 0.15);
-}
-
-.orbit-4 .service-node {
-    border-left: 3px solid var(--accent-cyan);
-    box-shadow: 0 0 15px rgba(0, 242, 254, 0.15);
-}
-
-.orbit-5 .service-node {
-    border-left: 3px solid var(--logo-blue-glow);
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
-}
-
-.orbit-6 .service-node {
-    border-left: 3px solid var(--logo-silver);
-    box-shadow: 0 0 15px rgba(203, 213, 225, 0.15);
-}
-
-/* Crazy Elite Node Hover FX */
-.service-node:hover {
-    background: var(--text-light);
-    color: var(--bg-dark);
-    border-color: var(--text-light);
-    transform: translate(-50%, -50%) scale(1.18);
-    box-shadow:
-        0 0 30px rgba(255, 255, 255, 0.45),
-        0 0 15px var(--logo-blue-glow);
-    font-weight: 800;
-}
-
-/* Counter-rotations to maintain perfectly upright orientation */
-.orbit-1 .service-node {
-    animation: counter-spin-clockwise 16s linear infinite;
-}
-
-.orbit-2 .service-node {
-    animation: counter-spin-counter-clockwise 22s linear infinite;
-}
-
-.orbit-3 .service-node {
-    animation: counter-spin-clockwise 28s linear infinite;
-}
-
-.orbit-4 .service-node {
-    animation: counter-spin-counter-clockwise 34s linear infinite;
-}
-
-.orbit-5 .service-node {
-    animation: counter-spin-clockwise 40s linear infinite;
-}
-
-.orbit-6 .service-node {
-    animation: counter-spin-counter-clockwise 46s linear infinite;
-}
-
-/* --- ELITE KEYFRAME ANIMATIONS --- */
-
-@keyframes laser-scanner {
-    0% {
-        top: -5%;
-    }
-
-    100% {
-        top: 105%;
-    }
-}
-
-@keyframes sonar-pulse {
-    0% {
-        transform: scale(0.6);
-        opacity: 0;
-        border-color: var(--logo-blue-glow);
-    }
-
-    30% {
-        opacity: 0.5;
-    }
-
-    100% {
-        transform: scale(1.35);
-        opacity: 0;
-        border-color: var(--accent-cyan);
-    }
-}
-
-@keyframes float-slow {
-    0% {
-        transform: translateY(0px) rotate(0deg);
-    }
-
-    100% {
-        transform: translateY(-30px) rotate(15deg);
-    }
-}
-
-@keyframes pulse-glow {
-    0% {
-        transform: scale(1);
-        opacity: 0.6;
-    }
-
-    100% {
-        transform: scale(1.15);
-        opacity: 0.9;
-    }
-}
-
-@keyframes spin-clockwise {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes counter-spin-clockwise {
-    from {
-        transform: translate(-50%, -50%) rotate(0deg);
-    }
-
-    to {
-        transform: translate(-50%, -50%) rotate(-360deg);
-    }
-}
-
-@keyframes spin-counter-clockwise {
-    from {
-        transform: rotate(360deg);
-    }
-
-    to {
-        transform: rotate(0deg);
-    }
-}
-
-@keyframes counter-spin-counter-clockwise {
-    from {
-        transform: translate(-50%, -50%) rotate(-360deg);
-    }
-
-    to {
-        transform: translate(-50%, -50%) rotate(0deg);
-    }
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(35px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes fadeInDown {
-    from {
-        opacity: 0;
-        transform: translateY(-25px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
+.hero-visual-caption span {
+    font-family: var(--font-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #cbd5e1;
+    text-transform: uppercase;
 }
 
 /* ==========================================================================
-   RESPONSIVE DESIGN (MEDIA QUERIES)
+   RESPONSIVE DESIGN
    ========================================================================== */
 
-@media (max-width: 1200px) {
+@media (max-width: 1024px) {
     .hero-container {
         grid-template-columns: 1fr;
-        gap: 80px;
+        gap: 40px;
         text-align: center;
     }
 
@@ -635,28 +233,19 @@
 }
 
 @media (max-width: 650px) {
-
     .hero-section {
-        padding: 90px 16px 50px;
-    }
-
-    .hero-container {
-        gap: 25px;
-    }
-
-    .hero-left {
-        align-items: center;
-        text-align: center;
+        padding: 96px 16px 52px;
+        min-height: auto;
     }
 
     .hero-left h1 {
-        font-size: 2.2rem;
-        line-height: 1.05;
+        font-size: 2.1rem;
+        line-height: 1.08;
         margin-bottom: 16px;
     }
 
     .hero-description {
-        font-size: 1rem;
+        font-size: 0.98rem;
         line-height: 1.6;
         margin-bottom: 24px;
     }
@@ -672,93 +261,5 @@
     .hero-secondary-btn {
         width: 100%;
         max-width: 320px;
-    }
-
-    .hero-core {
-        width: 300px;
-        height: 300px;
-        margin-top: -10px;
-    }
-
-    .ring-1 {
-        width: 90px;
-        height: 90px;
-    }
-
-    .ring-2 {
-        width: 140px;
-        height: 140px;
-    }
-
-    .ring-3 {
-        width: 190px;
-        height: 190px;
-    }
-
-    .ring-4 {
-        width: 250px;
-        height: 250px;
-    }
-
-    .hero-core-logo {
-        width: 95px;
-        height: 95px;
-    }
-
-    .orbit-1 {
-        width: 110px;
-        height: 110px;
-    }
-
-    .orbit-2 {
-        width: 150px;
-        height: 150px;
-    }
-
-    .orbit-3 {
-        width: 190px;
-        height: 190px;
-    }
-
-    .orbit-4 {
-        width: 230px;
-        height: 230px;
-    }
-
-    .orbit-5 {
-        width: 270px;
-        height: 270px;
-    }
-
-    .orbit-6 {
-        width: 300px;
-        height: 300px;
-    }
-
-    .service-node {
-        padding: 4px 10px;
-        font-size: 9px;
-    }
-}
-@media (max-width: 420px) {
-
-    .hero-left h1 {
-        font-size: 1.9rem;
-    }
-
-    .hero-description {
-        font-size: 0.95rem;
-    }
-
-    .hero-core {
-        width: 260px;
-        height: 260px;
-    }
-
-    .hero-primary-btn,
-    .hero-secondary-btn {
-        max-width: 100%;
-        font-size: 14px;
-        padding: 14px 20px;
     }
 }

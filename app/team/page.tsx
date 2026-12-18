@@ -1,67 +1,56 @@
-import Image from "next/image";
+"use client";
 
-import { teamMembers } from "@/data/team";
+import Image from "next/image";
+import { useSiteContent } from "@/components/providers/SiteContentProvider";
+import Navbar from "@/components/navbar/Navbar";
+import Footer from "@/components/footer/Footer";
 
 export default function TeamPage() {
+  const { content } = useSiteContent();
+  const { team } = content;
+
   return (
-    <main className="team-page">
-      {/* HERO SECTION */}
+    <>
+      <Navbar />
+      <main className="team-page">
+        <section className="team-hero">
+          <div className="team-hero-content">
+            <p className="section-tag">OUR LEADERSHIP</p>
 
-      <section className="team-hero">
-        <div className="team-hero-content">
-          <p className="section-tag">OUR LEADERSHIP</p>
+            <h1>
+              {team.heading}
+              <span> · Hardvanta</span>
+            </h1>
 
-          <h1>
-            Meet The
-            <span> Hardvanta Team</span>
-          </h1>
+            <p className="team-hero-description">{team.description}</p>
+          </div>
+        </section>
 
-          <p className="team-hero-description">
-            A passionate leadership team focused on research, engineering
-            excellence, intelligent systems, and future-ready technology
-            innovation.
-          </p>
-        </div>
-      </section>
+        <section className="team-main-grid">
+          {team.members.map((member, index) => (
+            <article key={`${member.name}-${index}`} className="team-member">
+              <div className="team-image-wrapper">
+                <Image
+                  src={member.image}
+                  alt={member.name}
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                  className="team-member-image"
+                />
+                <div className="team-image-overlay" />
+              </div>
 
-      {/* TEAM GRID */}
-
-      <section className="team-main-grid">
-        {teamMembers.map((member, index) => (
-          <article key={index} className="team-member">
-            {/* IMAGE */}
-
-            <div className="team-image-wrapper">
-              <Image
-                src={member.image}
-                alt={member.name}
-                fill
-                priority
-                quality={100}
-                sizes="
-                  (max-width: 480px) 100vw,
-                  (max-width: 768px) 50vw,
-                  (max-width: 1200px) 33vw,
-                  25vw
-                "
-                className="team-member-image"
-              />
-
-              <div className="team-image-overlay"></div>
-            </div>
-
-            {/* CONTENT */}
-
-            <div className="team-member-content">
-              <span className="team-role">{member.role}</span>
-
-              <h3>{member.name}</h3>
-
-              <p className="team-description">{member.description}</p>
-            </div>
-          </article>
-        ))}
-      </section>
-    </main>
+              <div className="team-member-content">
+                <span className="team-role">{member.role}</span>
+                <h3>{member.name}</h3>
+                <p className="team-description">{member.description}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }
