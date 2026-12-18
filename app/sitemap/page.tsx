@@ -33,7 +33,6 @@ const GROUPS: SitemapGroup[] = [
       { label: "Leadership & Team", href: "/team", detail: "Founding engineers, research leads, and leadership profiles." },
       { label: "Engineering Blog", href: "/blog", detail: "Practical articles on firmware, PCB design, IoT, and Edge AI." },
       { label: "Contact Us", href: "/contact", detail: "Submit a consultation enquiry or connect with our Noida office." },
-      { label: "Website Admin Panel", href: "/admin", detail: "Authenticated CMS portal for authorized Hardvanta owners." },
     ],
   },
   {

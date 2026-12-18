@@ -90,9 +90,6 @@ const Navbar = () => {
             <Link href="/contact" onClick={() => setDropdownOpen(false)}>
               Contact
             </Link>
-            <Link href="/admin" onClick={() => setDropdownOpen(false)}>
-              Admin Panel
-            </Link>
           </div>
         </div>
       </nav>
@@ -142,9 +139,6 @@ const Navbar = () => {
         </Link>
         <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
           Contact
-        </Link>
-        <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
-          Admin Panel
         </Link>
       </div>
     </header>

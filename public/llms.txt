@@ -1,0 +1,36 @@
+# Hardvanta Technologies LLP
+
+> Research-driven deep-tech engineering firm headquartered in Greater Noida, Uttar Pradesh, India, building production-grade Embedded Systems, Industrial IoT, Multilayer PCB hardware, Firmware platforms, Edge AI, and Industrial Automation.
+
+## Company Overview
+- **Legal Name**: Hardvanta Technologies LLP
+- **Headquarters**: Plot 046, Knowledge Park 3, Alpha, Greater Noida, Uttar Pradesh 201310, India
+- **Service Areas**: Greater Noida, Noida, Delhi NCR, Pan-India, and global enterprise/OEM engagements
+- **Contact Email**: info@hardvantatechnologies.in
+- **Phone**: +91 91705 46395
+- **Website**: https://hardvantatechnologies.in
+
+## Core Engineering Capabilities
+- **Embedded Systems & PCB Engineering**: Custom MCU/MPU hardware architecture, high-speed multilayer PCB layout, schematic capture, DFM/DFT, and EMI/EMC pre-compliance design.
+- **Firmware Engineering**: Deterministic bare-metal C/C++ and RTOS firmware, OTA bootloaders, CAN/Modbus/RS-485/BLE/Wi-Fi/LoRaWAN protocol stacks.
+- **Industrial IoT (IIoT)**: Edge telemetry gateways, factory sensor networks, cloud ingestion pipelines, and real-time operational monitoring.
+- **AI-Powered Industrial Systems**: Edge computer vision inspection, predictive maintenance models, and anomaly detection for industrial processes.
+- **Industrial Automation**: Smart control systems, PLC/edge integration, and autonomous operational workflows.
+
+## Key Pages
+- [Home](https://hardvantatechnologies.in/)
+- [About Us](https://hardvantatechnologies.in/about)
+- [Engineering Services](https://hardvantatechnologies.in/services)
+- [Research & Development](https://hardvantatechnologies.in/research)
+- [Our Partners](https://hardvantatechnologies.in/partners)
+- [Industries We Serve](https://hardvantatechnologies.in/industries)
+- [Leadership & Team](https://hardvantatechnologies.in/team)
+- [Engineering Blog](https://hardvantatechnologies.in/blog)
+- [Contact Us](https://hardvantatechnologies.in/contact)
+
+## Legal & Compliance
+- [Privacy Policy (DPDP Act 2023)](https://hardvantatechnologies.in/privacy)
+- [Terms of Service](https://hardvantatechnologies.in/terms)
+- [Cookie & Storage Policy](https://hardvantatechnologies.in/cookies)
+- [Engineering & Safety Disclaimer](https://hardvantatechnologies.in/disclaimer)
+- [Engagement, Refund & Grievance Policy](https://hardvantatechnologies.in/legal-policy)

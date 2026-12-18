@@ -245,7 +245,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         );
       } else if (code === "auth/unauthorized-domain") {
         setAuthError(
-          `This preview domain (${window.location.hostname}) is not authorized in Firebase Authentication yet. Open the published app URL or add this domain in Firebase Console -> Authentication -> Settings -> Authorized domains.`
+          `This domain (${window.location.hostname}) is not authorized in Firebase Authentication yet. Add "${window.location.hostname}" in Firebase Console (project gen-lang-client-0592806076) -> Authentication -> Settings -> Authorized domains.`
         );
       } else {
         setAuthError(

@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
 
   compress: true,
 
-  productionBrowserSourceMaps: false,
+  productionBrowserSourceMaps: true,
 
   trailingSlash: false,
 

@@ -177,6 +177,8 @@ export default function AdminPage() {
   // Enquiries state
   const [enquiries, setEnquiries] = useState<ContactEnquiry[]>([]);
   const [loadingEnquiries, setLoadingEnquiries] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [emailStatusNote, setEmailStatusNote] = useState<string | null>(null);
 
   // Secondary admins state
   const [admins, setAdmins] = useState<AdminRecord[]>([]);
@@ -205,6 +207,50 @@ export default function AdminPage() {
       setLoadingEnquiries(false);
     }
   }, [authReady, isAdmin]);
+
+  async function handleTestEmail() {
+    setTestingEmail(true);
+    setEmailStatusNote(null);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Hardvanta Admin Test",
+          email: "hardvantatechnology@gmail.com",
+          phone: "9170546395",
+          subject: "Test Email Delivery Check",
+          message:
+            "This is a verification message sent from the Hardvanta Admin Panel to confirm contact form email delivery.",
+          consentAccepted: true,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        emailed?: boolean;
+        provider?: string;
+        needsActivation?: boolean;
+        error?: string;
+      };
+      if (data.needsActivation) {
+        setEmailStatusNote(
+          "One-time activation link sent to hardvantatechnology@gmail.com! Open that email (check Spam/Promotions once) and click Activate Form."
+        );
+      } else if (data.ok && data.emailed) {
+        setEmailStatusNote(
+          `Test email delivered to hardvantatechnology@gmail.com via ${data.provider || "mail relay"}.`
+        );
+      } else {
+        setEmailStatusNote(
+          data.error || "Email delivery failed. Check SMTP_USER / SMTP_PASS or Resend settings."
+        );
+      }
+    } catch {
+      setEmailStatusNote("Network error testing email delivery.");
+    } finally {
+      setTestingEmail(false);
+    }
+  }
 
   const loadAdmins = useCallback(async () => {
     if (!authReady || !isAdmin) return;
@@ -1852,18 +1898,40 @@ export default function AdminPage() {
 
           {activeTab === "enquiries" && (
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Contact Form Enquiries
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => void loadEnquiries()}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Refresh
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    Contact Form Enquiries
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Enquiries are saved here and forwarded automatically to{" "}
+                    <strong>hardvantatechnology@gmail.com</strong>.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={testingEmail}
+                    onClick={() => void handleTestEmail()}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {testingEmail ? "Testing..." : "Send Test Email"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadEnquiries()}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Refresh
+                  </button>
+                </div>
               </div>
+
+              {emailStatusNote && (
+                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900 leading-relaxed">
+                  {emailStatusNote}
+                </div>
+              )}
 
               {loadingEnquiries ? (
                 <p className="text-sm text-slate-500">Loading enquiries...</p>

@@ -21,12 +21,14 @@ export default function ContactPage() {
   const [phone, setPhone] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [phoneError, setPhoneError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [emailNotice, setEmailNotice] = useState("");
 
   useEffect(() => {
     document.body.style.overflow = showPopup ? "hidden" : "auto";
@@ -81,24 +83,69 @@ export default function ContactPage() {
 
     setSubmitting(true);
     try {
-      await addDoc(collection(db, "contact_submissions"), {
-        name: trimmedName,
-        email: trimmedEmail,
-        phone,
-        subject: trimmedSubject,
-        message: trimmedMessage,
-        status: "new",
-        consentAccepted: true,
-        createdAt: serverTimestamp(),
-      });
-      setSubmitted(true);
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.CREATE, "contact_submissions");
-      } catch {
-        setSubmitError(
-          `Could not submit right now. Please email us directly at ${content.brand.email}.`
-        );
+      const [firestoreRes, emailRes] = await Promise.allSettled([
+        addDoc(collection(db, "contact_submissions"), {
+          name: trimmedName,
+          email: trimmedEmail,
+          phone,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          status: "new",
+          consentAccepted: true,
+          createdAt: serverTimestamp(),
+        }),
+        fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: trimmedName,
+            email: trimmedEmail,
+            phone,
+            subject: trimmedSubject,
+            message: trimmedMessage,
+            consentAccepted: true,
+            website: honeypot,
+          }),
+        }).then(async (res) => {
+          if (!res.ok) {
+            throw new Error(`Email route failed (${res.status})`);
+          }
+          return res.json() as Promise<{ ok?: boolean; emailed?: boolean }>;
+        }),
+      ]);
+
+      const firestoreOk = firestoreRes.status === "fulfilled";
+      const emailPayload =
+        emailRes.status === "fulfilled" ? emailRes.value : null;
+      const emailOk = Boolean(emailPayload?.ok);
+
+      if (firestoreOk || emailOk) {
+        if (
+          emailPayload &&
+          "needsActivation" in emailPayload &&
+          emailPayload.needsActivation
+        ) {
+          setEmailNotice(
+            "One-time setup: please open the activation link sent to hardvantatechnology@gmail.com (check Spam/Promotions once) so all future submissions arrive directly in your inbox."
+          );
+        } else if (!emailOk) {
+          setEmailNotice(
+            "Your enquiry is saved in our system. Email delivery encountered a temporary delay."
+          );
+        }
+        setSubmitted(true);
+      } else {
+        try {
+          handleFirestoreError(
+            firestoreRes.reason,
+            OperationType.CREATE,
+            "contact_submissions"
+          );
+        } catch {
+          setSubmitError(
+            `Could not submit right now. Please email us directly at ${content.brand.email}.`
+          );
+        }
       }
     } finally {
       setSubmitting(false);
@@ -142,10 +189,16 @@ export default function ContactPage() {
                   Thank You for Reaching Out!
                 </h2>
 
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-md mb-6">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-md mb-4">
                   Your enquiry has been recorded. A member of{" "}
                   {content.brand.legalEntityName} will respond shortly.
                 </p>
+
+                {emailNotice && (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 max-w-md mb-6 leading-relaxed">
+                    {emailNotice}
+                  </p>
+                )}
 
                 <button
                   type="button"
@@ -174,6 +227,16 @@ export default function ContactPage() {
                 </div>
 
                 <form className="space-y-3.5 sm:space-y-4" onSubmit={handleSubmit}>
+                  <input
+                    type="text"
+                    name="website"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                  />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <label className="block">
                       <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">

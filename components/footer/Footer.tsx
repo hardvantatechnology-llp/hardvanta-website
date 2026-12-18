@@ -54,10 +54,10 @@ export default function Footer() {
               {[
                 { label: "About Us", href: "/about" },
                 { label: "Services", href: "/services" },
+                { label: "Research", href: "/research" },
                 { label: "Our Partners", href: "/partners" },
                 { label: "Leadership", href: "/team" },
                 { label: "Contact", href: "/contact" },
-                { label: "Admin Panel", href: "/admin" },
               ].map((item) => (
                 <li key={item.label}>
                   <Link

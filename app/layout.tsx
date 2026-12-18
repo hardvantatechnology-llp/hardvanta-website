@@ -101,6 +101,13 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+
+  other: {
+    "geo.region": "IN-UP",
+    "geo.placename": "Greater Noida, Uttar Pradesh, India",
+    "geo.position": "28.4744;77.4920",
+    ICBM: "28.4744, 77.4920",
+  },
 };
 
 export default function RootLayout({

@@ -1,35 +1,33 @@
 import type { MetadataRoute } from "next";
 
-export default function robots():
-  MetadataRoute.Robots {
+export default function robots(): MetadataRoute.Robots {
+  const disallowed = ["/admin", "/admin/"];
+  const aiCrawlers = [
+    "Googlebot",
+    "Google-Extended",
+    "Bingbot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "GPTBot",
+    "PerplexityBot",
+    "ClaudeBot",
+    "Applebot-Extended",
+  ];
 
   return {
-
     rules: [
-
       {
         userAgent: "*",
-
         allow: "/",
+        disallow: disallowed,
       },
-
-      {
-        userAgent: "Googlebot",
-
+      ...aiCrawlers.map((userAgent) => ({
+        userAgent,
         allow: "/",
-      },
-
-      {
-        userAgent: "Bingbot",
-
-        allow: "/",
-      },
+        disallow: disallowed,
+      })),
     ],
-
-    sitemap:
-      "https://hardvantatechnologies.in/sitemap.xml",
-
-    host:
-      "https://hardvantatechnologies.in",
+    sitemap: "https://hardvantatechnologies.in/sitemap.xml",
+    host: "https://hardvantatechnologies.in",
   };
 }

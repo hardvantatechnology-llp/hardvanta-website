@@ -4,6 +4,7 @@ import AboutPage from "@/app/about/page";
 import ServicesPage from "@/app/services/page";
 import ResearchPage from "@/app/research/page";
 import TeamPreview from "@/components/team/TeamPreview";
+import FAQSection from "@/components/faq/FAQSection";
 import CTASection from "@/components/cta/CTASection";
 import Footer from "@/components/footer/Footer";
 
@@ -31,6 +32,10 @@ export default function Home() {
       <section id="team" className="home-section below-fold-section">
         <TeamPreview />
       </section>
+
+      <div className="below-fold-section">
+        <FAQSection />
+      </div>
 
       <div className="below-fold-section">
         <CTASection />
